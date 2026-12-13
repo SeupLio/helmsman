@@ -107,17 +107,19 @@ class Engine:
         ttft = None
         out_ids: list[int] = []
         cur_past = past
-        for _ in range(max_new):
+        for step in range(max_new):
             o = self.model(input_ids=input_ids, past_key_values=cur_past, use_cache=True)
             nxt = int(o.logits[:, -1, :].argmax(dim=-1).item())
             cur_past = o.past_key_values
+            if step == 0:
+                # 只缓存“提示词前缀”的 KV：后续请求只要前缀相同就能命中
+                self.cache.put(ids, cur_past)
             out_ids.append(nxt)
             if ttft is None:
                 ttft = (time.perf_counter() - t0) * 1000
             if nxt == self.tokenizer.eos_token_id:
                 break
             input_ids = torch.tensor([[nxt]], device=self.model.device)
-        self.cache.put(ids + out_ids, cur_past)
         text = self.tokenizer.decode(out_ids, skip_special_tokens=True)
         calls = []
         for i, m in enumerate(TOOL_CALL_RE.finditer(text)):

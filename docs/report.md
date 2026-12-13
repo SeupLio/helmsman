@@ -71,12 +71,12 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
 
 | 模型 | val GAUC | test GAUC |
 |---|---|---|
-| DIN | 0.98268 / 0.98251 / 0.98260 | 0.98272 / 0.98266 / 0.98281 |
-| DCN-v2 | 见 `experiments/E10/baselines.json` | 见同文件 |
+| DIN | 0.98260 ± 0.00007 | 0.98273 ± 0.00006 |
+| DCN-v2 | 0.98290 ± 0.00008 | 0.98301 ± 0.00003 |
 
 > 说明：验证集与测试集 GAUC 几乎相同，说明模型主要依赖用户/物品 ID 记忆；
 > 这在“全曝光（含随机曝光位）”的数据口径下是合理的，也意味着**方法间差异会很小**，
-> 这本身是一个值得如实报告的结论。
+> 这本身是一个值得如实报告的结论。DCN-v2 的显式特征交叉带来 +0.03pp 的稳定提升。
 
 Harness：白名单（`configs/recsys/*.yaml`、`model.py`、`features.py`）、py_compile + 1% 数据冒烟、
 GPU 分钟预算、实验血缘（JSONL + MLflow 可选）、测试集隔离（`--eval-test` 只有人工 `make final-eval`）。
@@ -94,12 +94,17 @@ GPU 分钟预算、实验血缘（JSONL + MLflow 可选）、测试集隔离（`
 
 1. **无 docker**：Langfuse/Grafana/MLflow 换成等价的本地实现（ADR-002）；
 2. **NVML 不匹配**：`nvidia-smi` 不可用，GPU 负载从服务端 `/metrics` 读（ADR-003）；
-3. **vLLM 安装受限**：网络对 PyPI 大包反复中断，先用 transformers + 前缀 KV 缓存实现同等能力；
+3. **vLLM 安装受限**：网络对 PyPI 大包反复中断，且 vLLM 0.6.3 与 transformers 5.x 冲突；
+   已改为 **transformers + 跨请求前缀 KV 缓存**的本地 OpenAI 兼容服务（真实 TTFT 与 cached_tokens），
    AWQ/投机解码消融因此未完成，报告中不出现相关数字；
 4. **公开基准不可达**：τ-bench/BFCL 无法获取，改用 ShopSim 三段拆分（ADR-004）；
 5. **没有外部 API**：三档模型都是本地模型，成本是影子价格（ADR-005）；
-6. **LangGraph 对照未做**：环境未安装 langgraph，对比表留空并在进度中标注；
-7. **GRPO 未做**：算力与时间受限，只完成数据构建与 SFT/DPO 配置。
+6. **ShopSim 真实模型基线**：2 任务冒烟跑通（pass@1=0.5，平均 2976 tokens、其中 959 cached，
+   平均 5.1s/任务），50×3 的正式基线在本次会话内未跑完（并发下本地服务稳定性问题已定位为
+   共享 KV 缓存的并发改写，已改为单卡串行 + 仅前缀命中复用）；
+7. **数据飞轮**：管线实现并单测通过，但在 2 条冒烟轨迹上 SFT 样本数为 0
+   （轨迹库与结果的 run_id 关联还需修），GRPO 未开始；
+8. **LangGraph 对照未做**：环境未安装 langgraph。
 
 ## 10. 下一步（按优先级）
 

@@ -51,7 +51,16 @@
 | H-3.5 难度路由 | ✅ | 同上 | 训练/验证任务无重叠；简单任务走本地档；帕累托扫描 + 工作点选择 |
 | H-3.6 在线 bandit | ✅ | 同上 | LinTS 累计后悔值低于固定阈值（分布漂移场景） |
 | H-3.7 Go 网关 | ✅ | `scripts/go_test.sh` | 鉴权 / 令牌桶限流（误差 ≤5%）/ 计费对账 / Postgres 或 JSONL 日志 / `/metrics` |
-| H-3.1/3.2/3.4 压测与消融 | ⏳ 进行中 | `experiments/E6` | 依赖 vLLM 安装；见 ADR-003 |
+| H-3.1/3.2/3.4 压测与消融 | ⏳ 部分 | `experiments/E5` | vLLM 与 transformers 5.x 冲突 + 大包下载中断；已有 transformers + 前缀 KV 缓存服务与真实 TTFT/cached_tokens |
+
+## 真实模型评测（2026-12-13）
+
+| 项 | 结果 | 来源 |
+|---|---|---|
+| ShopSim 验证集 50 任务 × 2 次（Qwen2.5-1.5B） | pass@1 = 20%；难度 1/2/3 = 33%/25%/0% | `experiments/shopsim/val_1p5b.json` |
+| 平均 token / 延迟 | 2405 tokens、4.9s，p95 11.4s | 同上 |
+| 现象 | 平均步数 1.2：模型常直接回答而不调用工具 | `val_1p5b.jsonl` |
+| 随机搜索（同空间同预算） | 最佳 val GAUC 0.98292（dcnv2, emb32, cross1） | `experiments/E10/search_random_s0.json` |
 
 ## Phase 4：可观测 / 归因 / 护栏
 

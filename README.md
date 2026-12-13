@@ -35,7 +35,11 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 | ShopSim oracle 通过率 / 错误解被拒率 | 100% / 100% | 同上（`all_oracle_pass`, `all_mutants_rejected`） |
 | 单测与集成测试 | 127 个全部通过 | `pytest -q` |
 | `helmsman.core` 覆盖率 | 87% | `pytest tests/core --cov=helmsman.core` |
-| DIN 基线（KuaiRand-1K，时间切分，3 seeds） | 见 `experiments/E10/baselines.json` | 该文件 `summary.din_test_gauc` |
+| DIN 基线（KuaiRand-1K，时间切分，3 seeds） | test GAUC **0.98273 ± 0.00006** | `experiments/E10/baselines.json` |
+| DCN-v2 基线（同上） | test GAUC **0.98301 ± 0.00003** | 同上 |
+| 随机搜索（同空间同预算，2 个有效试验） | 最佳 val GAUC **0.98292** | `experiments/E10/search_random_s0.json` |
+| ShopSim 真实模型基线（Qwen2.5-1.5B，验证集 50 任务 × 2 次） | pass@1 **20%**（难度 1/2/3：33%/25%/0%），平均 4.9s/任务，p95 11.4s | `experiments/shopsim/val_1p5b.json` |
+| 阶段门 H0–H7 | 9/9 自动检查通过 | `reports/gates/*.md` |
 
 > 说明：本仓库的所有数字由脚本产出并经 `helmsman.provenance.write_result()` 写入，
 > 带 git commit / seed / config hash / 命令 / 时间。没有手写数字。
