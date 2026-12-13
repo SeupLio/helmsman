@@ -5,10 +5,10 @@ import pathlib
 
 import numpy as np
 import pytest
-from helmsman.apps.autoresearch.features import FeatureConfig, check_leakage
 
 from helmsman.apps.autoresearch.harness import BudgetExceeded, ExperimentHarness, RejectedPatch
 from helmsman.apps.autoresearch.recsys.data import build_arrays
+from helmsman.apps.autoresearch.recsys.features import FeatureConfig, check_leakage
 from helmsman.apps.autoresearch.recsys.metrics import auc, gauc, logloss
 
 
@@ -53,8 +53,11 @@ def test_build_arrays_uses_only_past_clicks() -> None:
 
 
 def test_leakage_check_detects_bad_vocab() -> None:
+    from typing import ClassVar
+
     class Dummy:
-        val = {"seq": np.zeros((2, 4), dtype=np.int32), "seq_len": np.zeros(2, dtype=np.int32)}
+        val: ClassVar[dict] = {"seq": np.zeros((2, 4), dtype=np.int32),
+                               "seq_len": np.zeros(2, dtype=np.int32)}
 
     meta = {"t1": 1, "n_val": 1, "n_test": 1, "n_train": 1, "n_total": 3, "item_vocab": 10, "max_items": 5}
     out = check_leakage(meta, Dummy())
