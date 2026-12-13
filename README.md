@@ -103,6 +103,14 @@ python scripts/compare_paired.py --before-log experiments/shopsim/val_1p5b_base_
   --after-log experiments/shopsim/val_1p5b_lora.jsonl --out experiments/E11/sft_eval.json
 ```
 
+### 展示站
+
+`site/index.html` 是自包含的单页展示站（无构建步骤）：直接双击打开，或
+`python -m http.server 8123` 后访问 `http://127.0.0.1:8123/site/index.html`。
+页面里的数字与 `experiments/` 一一对应，悬停结果列看溯源；支持 `?jump=bench` 这类深链。
+动效：滚动驱动的事件时间线、分叉树的路径绘制、请求路由的 Canvas 模拟、飞轮柱状图、
+结果表与架构层的高亮联动；已处理 `prefers-reduced-motion`。
+
 ## 六个能讲清楚的工程点
 
 1. **exactly-once 的边界**：`READ / IDEMPOTENT_WRITE` 靠同一幂等键重试（下游去重）；
