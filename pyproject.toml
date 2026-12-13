@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "helmsman"
+version = "0.1.0"
+description = "Event-sourced, replayable, self-evolving agent runtime with a recsys AutoResearch app"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.7",
+  "httpx>=0.27",
+  "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+store = ["asyncpg>=0.29"]
+dev = [
+  "pytest>=8", "pytest-asyncio>=0.23", "pytest-cov>=5", "hypothesis>=6.100",
+  "ruff>=0.5", "mypy>=1.10", "types-PyYAML",
+]
+serving = ["fastapi>=0.111", "uvicorn>=0.30", "prometheus-client>=0.20"]
+ml = ["numpy>=1.26", "pandas>=2.2", "scipy>=1.13", "scikit-learn>=1.5", "transformers>=4.44"]
+
+[project.scripts]
+helm = "helmsman.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+helmsman = ["**/*.md", "**/*.yaml", "**/*.json", "**/*.sql"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["B008", "RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_configs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+files = ["src/helmsman/core", "src/helmsman/llm", "src/helmsman/context"]
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = ["asyncpg.*", "pgserver.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+  "integration: needs a real Postgres",
+  "gpu: needs GPU",
+  "slow: long running",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["helmsman"]
