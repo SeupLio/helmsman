@@ -92,12 +92,12 @@ class ExperimentHarness:
         if d.exists():
             shutil.rmtree(d)
         (d / "src" / "helmsman" / "apps" / "autoresearch" / "recsys").mkdir(parents=True)
-        (d / "configs").mkdir(parents=True)
+        (d / "configs" / "recsys").mkdir(parents=True, exist_ok=True)
         dest = d / "src" / "helmsman" / "apps" / "autoresearch" / "recsys"
         for name in ("data.py", "metrics.py", "train.py", "features.py", "model.py", "__init__.py"):
             shutil.copy2(RECSYS / name, dest / name)
         for cfg in (ROOT / "configs" / "recsys").glob("*.yaml"):
-            shutil.copy2(cfg, d / "configs" / cfg.name)
+            shutil.copy2(cfg, d / "configs" / "recsys" / cfg.name)
         # 让复制出来的包可被 import：顶层包结构
         for pkg in (d / "src" / "helmsman", d / "src" / "helmsman" / "apps",
                     d / "src" / "helmsman" / "apps" / "autoresearch"):
