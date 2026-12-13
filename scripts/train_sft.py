@@ -15,8 +15,8 @@ import json
 import pathlib
 import random
 import sys
-import tempfile
 import time
+import tempfile
 from typing import Any
 
 import torch
@@ -43,7 +43,7 @@ def build_examples(rows: list[dict[str, Any]], tok: Any, tools: list[dict[str, A
                                                  add_generation_prompt=True)
                 full = tok.apply_chat_template(msgs[:i + 1], tools=tools, tokenize=False,
                                                add_generation_prompt=False)
-            except Exception:  # 个别轨迹的 tool_call_id 对不上就跳过
+            except Exception:  # noqa: BLE001  # 个别轨迹的 tool_call_id 对不上就跳过
                 continue
             if not full.startswith(prefix):
                 continue
