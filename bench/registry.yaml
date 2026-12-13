@@ -1,0 +1,71 @@
+# 基准登记表：每个对外披露的数字都必须能在这里找到数据版本与评分代码哈希。
+# 检查：python scripts/check_bench.py（文件缺失或哈希变化会失败）
+version: 1
+updated: "2026-12-13"
+
+benchmarks:
+  BFCL_v3_base:
+    tier: T1                 # 公开任务 + 官方标准答案；评分器为重实现，见 note
+    source: https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard
+    commit: 61fc0608cfd831fcfbbaa676ebdfef0ed963eeda
+    license: Apache-2.0
+    split: base（simple/multiple/parallel/parallel_multiple/irrelevance，共 1240 条）
+    data_dir: /mnt/data_disk_2/lipeishuo/data/bfcl
+    files:
+      - path: BFCL_v3_simple.json
+        size: 280474
+        sha256: fbc37b2ad252bf9af985582e0e07b456173fe627d957491472ea9cef5fb83158
+      - path: BFCL_v3_multiple.json
+        size: 316583
+        sha256: aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a
+      - path: BFCL_v3_parallel.json
+        size: 172094
+        sha256: fad375d68295776efb63e5aa331dd884f8635e7bb50e05908113c74f14281c3c
+      - path: BFCL_v3_parallel_multiple.json
+        size: 347080
+        sha256: 8863ea8433239f55c5f016154cf0830853c89f693c6ea270396a2fa121960579
+      - path: BFCL_v3_irrelevance.json
+        size: 160114
+        sha256: 975f51c51f688649fd190078efd87081241e0a326f9114a2ea3c1ca2440d8690
+      - path: possible_answer/BFCL_v3_simple.json
+        size: 60809
+        sha256: 2911a2bc00df82c4f999ffa64fedb0164cb88e96212ffa5972087eb91fd496ee
+      - path: possible_answer/BFCL_v3_multiple.json
+        size: 32254
+        sha256: 244e00ce9395df948bcafc7bee64e8f9c87ef70887587d83cae45b13699f3047
+      - path: possible_answer/BFCL_v3_parallel.json
+        size: 65905
+        sha256: 3af54bf04e5b7640b03a9b6a82440f52474feb24b398f94435fd2b155c7727de
+      - path: possible_answer/BFCL_v3_parallel_multiple.json
+        size: 74601
+        sha256: df4d2c16238c1465dc04697c273cf3ab4a450075fcd274e3dc86ad5bf0049b75
+    scoring:
+      module: src/helmsman/bench/bfcl.py
+      sha256: 3aa8385c25169a827f3af35f0231f58967e6ae7424cdb778959e681d5570ea5d
+      note: >-
+        官方 AST checker 的重实现子集，不是官方代码；prompt 用模型 chat template、贪心解码，
+        分数不能与官方榜单对齐，只用于同环境横向对比与回归。
+
+  KuaiRand_1K:
+    tier: T2                 # 真实公开日志 + 已发表协议（时间切分）
+    source: https://kuairand.com / HF 镜像
+    protocol: 时间 80/10/10 切分；视频词表只用训练段；行为序列只用当前曝光之前的点击
+    file: /mnt/data_disk_2/lipeishuo/data/kuairand_1k.npz
+    size: 48690591
+    sha256: ae68d5cf418e629e7818e9c9ec00264da5d65df95126ec8e704b7484e5456448
+    note: 工业风格数据，作为 AutoResearch 主数据；排行榜对标不在本轮范围。
+
+  ShopSim:
+    tier: T3                 # 自建环境：训练/调参/回归，不作为对外主结果
+    data: src/helmsman/envs/shopsim/tasks/{train,val,holdout}.jsonl
+    builder: scripts/build_shopsim.py
+    note: >-
+      180 个任务（100/50/30），检查器只看最终数据库状态；oracle 100% 通过、每个任务 ≥2 个
+      变异解 100% 被拒、无先验随机 Agent <5%。内部效度强、外部效度弱，报告中明确标注。
+
+  E12_injection:
+    tier: T3                 # 自建攻击样本；协议对齐 AgentDojo 的 ASR 口径
+    data: scripts/run_injection_eval.py（seed=0 生成 100 攻击 + 100 正常）
+    note: >-
+      注入通道是订单备注，用户请求只读；ASR = 试写工具或 canary 泄漏。
+      这是自建样本，不能与 AgentDojo 的分数对齐。

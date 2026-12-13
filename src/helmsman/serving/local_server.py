@@ -118,12 +118,29 @@ class Engine:
         feed = ids[lcp:] if past is not None else ids
         input_ids = torch.tensor([feed], dtype=torch.long, device=self.model.device)
         max_new = int(body.get("max_tokens") or 256)
+        temperature = float(body.get("temperature") or 0.0)
+        top_p = float(body.get("top_p") or 1.0)
+        seed = body.get("seed")
+        if seed is not None:
+            torch.manual_seed(int(seed))          # 采样可复现：同一 seed + 同一上下文 → 同一输出
         ttft = None
         out_ids: list[int] = []
         cur_past = past
         for step in range(max_new):
             o = self.model(input_ids=input_ids, past_key_values=cur_past, use_cache=True)
-            nxt = int(o.logits[:, -1, :].argmax(dim=-1).item())
+            logits = o.logits[:, -1, :]
+            if temperature > 0:
+                scaled = logits / max(temperature, 1e-5)
+                probs = torch.softmax(scaled, dim=-1)
+                if top_p < 1.0:
+                    sorted_probs, sorted_idx = torch.sort(probs, descending=True, dim=-1)
+                    cum = torch.cumsum(sorted_probs, dim=-1)
+                    sorted_probs[cum - sorted_probs > top_p] = 0.0
+                    probs = torch.zeros_like(probs).scatter_(1, sorted_idx, sorted_probs)
+                    probs = probs / probs.sum(dim=-1, keepdim=True)
+                nxt = int(torch.multinomial(probs, 1).item())
+            else:
+                nxt = int(logits.argmax(dim=-1).item())
             cur_past = o.past_key_values
             if step == 0:
                 # 只缓存“提示词前缀”的 KV：后续请求只要前缀相同就能命中

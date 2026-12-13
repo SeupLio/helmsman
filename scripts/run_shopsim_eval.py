@@ -33,12 +33,13 @@ from helmsman.provenance import write_result  # noqa: E402
 
 
 async def run_one(task: Task, client: OpenAICompatClient, model: str, db_path: pathlib.Path,
-                  max_steps: int, budget_tokens: int, sem: asyncio.Semaphore) -> dict[str, Any]:
+                  max_steps: int, budget_tokens: int, sem: asyncio.Semaphore,
+                  temperature: float = 0.0, seed: int = 0) -> dict[str, Any]:
     async with sem:
         env = ShopSimEnv(task, workdir=db_path.parent)
         store = SQLiteEventStore(str(db_path / f"{task.id}_{uuid.uuid4().hex[:6]}.db"))
-        cfg = KernelConfig(max_steps=max_steps, budget_tokens=budget_tokens, temperature=0.0,
-                           max_tokens=512, budget_cost_usd=1.0)
+        cfg = KernelConfig(max_steps=max_steps, budget_tokens=budget_tokens, temperature=temperature,
+                           max_tokens=512, budget_cost_usd=1.0, clock_seed=seed)
         kernel = Kernel(store, client, env.registry, ContextAssembler(), cfg,
                         workdir=db_path, agent_hooks=None)
         t0 = time.perf_counter()
@@ -80,7 +81,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     per_task_runs: dict[str, list[bool]] = {t.id: [] for t in tasks}
     for rep in range(args.repeat):
         recs = await asyncio.gather(*[
-            run_one(t, client, args.model, outdir, args.max_steps, args.budget_tokens, sem)
+            run_one(t, client, args.model, outdir, args.max_steps, args.budget_tokens, sem,
+                    temperature=args.temperature, seed=args.seed + rep)
             for t in tasks])
         for r in recs:
             r["repeat"] = rep
@@ -127,7 +129,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     }
     config = {"split": args.split, "model": args.model, "base_url": args.base_url,
               "repeat": args.repeat, "max_steps": args.max_steps, "limit": args.limit,
-              "temperature": 0.0, "concurrency": args.concurrency, "budget_tokens": args.budget_tokens}
+              "temperature": args.temperature, "concurrency": args.concurrency,
+              "budget_tokens": args.budget_tokens, "seed": args.seed}
     raw_path = pathlib.Path(args.raw_log)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     with raw_path.open("w", encoding="utf-8") as f:
@@ -151,6 +154,9 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=16)
     ap.add_argument("--budget-tokens", type=int, default=48000)
     ap.add_argument("--concurrency", type=int, default=8)
+    ap.add_argument("--temperature", type=float, default=0.0,
+                    help="采样温度；训练数据构建用 0.7 提高轨迹多样性（飞轮需要成功/失败配对）")
+    ap.add_argument("--seed", type=int, default=0, help="基础随机种子；第 k 次重复用 seed+k")
     ap.add_argument("--timeout", type=float, default=180.0)
     ap.add_argument("--workdir", default="runs/shopsim_eval")
     ap.add_argument("--out", default="experiments/E_baseline/shopsim_val.json")

@@ -151,6 +151,9 @@ class Kernel:
             state = fold(await self.store.load(run_id))
             ctx = self.assembler.build(state, self.cfg.budget_tokens, tools=tools)
         params: dict[str, Any] = {"temperature": self.cfg.temperature}
+        if self.cfg.temperature > 0:
+            # 采样时给每次调用一个可复现的种子：同一 seed + 同一上下文 → 同一输出
+            params["seed"] = self.cfg.clock_seed + state.llm_call_index
         if self.cfg.max_tokens:
             params["max_tokens"] = self.cfg.max_tokens
         req = LLMRequest(model=state.model, messages=ctx.messages, tools=tools, params=params,
