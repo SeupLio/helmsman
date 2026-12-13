@@ -1,0 +1,28 @@
+{
+  "n_tasks": 50,
+  "before_success": 0.2,
+  "after_success": 0.5,
+  "diff": 0.3,
+  "ci95": [
+    0.18,
+    0.44
+  ],
+  "p_value": 0.0,
+  "significant": true,
+  "wins": 15,
+  "losses": 0,
+  "ties": 35,
+  "config": {
+    "label": "LoRA SFT(12 成功轨迹) before/after",
+    "before_log": "experiments/shopsim/val_1p5b_base_r1.jsonl",
+    "after_log": "experiments/shopsim/val_1p5b_lora.jsonl"
+  },
+  "provenance": {
+    "git_commit": "7920c0bc7e78a48b2762bf7bc1106f42501617aa",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "03e1564f8bb7071b",
+    "created_at": "2026-12-13T13:44:50.403302+00:00",
+    "command": "scripts/compare_paired.py --before-log experiments/shopsim/val_1p5b_base_r1.jsonl --after-log experiments/shopsim/val_1p5b_lora.jsonl --label LoRA SFT(12 成功轨迹) before/after --out experiments/E11/sft_eval.json"
+  }
+}
