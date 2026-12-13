@@ -4,6 +4,8 @@ from __future__ import annotations
 import asyncio
 import pathlib
 
+import pytest
+
 from helmsman.core.events import EventType
 from helmsman.core.state import fold
 from helmsman.core.store import SQLiteEventStore

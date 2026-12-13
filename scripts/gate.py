@@ -105,7 +105,7 @@ def c_pytest(c: dict) -> tuple[bool, str]:
 def c_metric(c: dict) -> tuple[bool, str]:
     try:
         v = dig(load_json(c["file"]), c["key"])
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return False, f"无法读取 {c['file']} 的 {c['key']}（{e}）"
     ok = OPS[c["op"]](float(v), float(c["value"]))
     return ok, f"{c['key']} = {v}（要求 {c['op']} {c['value']}）"
@@ -170,7 +170,7 @@ def c_tests_not_weakened(c: dict) -> tuple[bool, str]:
 def c_reproduce(c: dict) -> tuple[bool, str]:
     try:
         ref = float(dig(load_json(c["reference_file"]), c["key"]))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return False, f"读不到记录值（{e}）"
     code, out, _ = sh(c["run"], c.get("timeout", 1800))
     if code != 0:
@@ -203,7 +203,7 @@ def run_gate(gid: str, level: str, only_hard: bool = False) -> tuple[list[Result
         t0 = time.time()
         try:
             ok, detail = CHECKS[c["type"]](c)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             ok, detail = False, f"检查器异常：{e!r}"
         results.append(Result(gid, c["id"], c.get("desc", ""), lv, hard, ok, detail, time.time() - t0))
         print(f"[{gid}] {'PASS' if ok else 'FAIL'} {c['id']} ({time.time() - t0:.0f}s)", flush=True)

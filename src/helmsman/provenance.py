@@ -31,7 +31,7 @@ def write_result(path: str | pathlib.Path, metrics: dict[str, Any], config: dict
             "dirty": dirty,
             "seed": seed,
             "config_hash": hashlib.sha256(cfg.encode()).hexdigest()[:16],
-            "created_at": dt.datetime.now(dt.UTC).isoformat(),
+            "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
             "command": " ".join(sys.argv),
             **(extra or {}),
         },

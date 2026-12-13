@@ -16,10 +16,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import numpy as np  # noqa: E402
-
 from helmsman.apps.autoresearch.search import to_yaml  # noqa: E402
 from helmsman.provenance import write_result  # noqa: E402
+import numpy as np  # noqa: E402
 
 
 def main() -> None:

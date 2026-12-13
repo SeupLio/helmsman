@@ -202,7 +202,7 @@ def export_otlp(spans: list[Span], endpoint: str) -> bool:
         from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
     provider = TracerProvider(resource=Resource.create({"service.name": "helmsman"}))
     provider.add_span_processor(SimpleSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))

@@ -49,8 +49,11 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
   累计后悔值低于固定阈值（`tests/serving/test_routing.py`）；
 - Go 网关：OpenAI 兼容转发、key 鉴权、按 key 令牌桶（实测速率误差 ≤5%）、按模型计费（cached 折扣）、
   请求日志写 Postgres（不可用时降级 JSONL）、`/metrics`；
-- 本地模型服务：transformers + 跨请求前缀 KV 缓存（LRU + 最长公共前缀 crop），
+- 本地模型服务：transformers + 跨请求前缀 KV 缓存（LRU + 仅前缀命中复用，避免并发改写），
   返回 `cached_tokens` 与 TTFT，`/metrics` 暴露 `vllm:num_requests_running/waiting` 兼容指标。
+- **实测缓存效果**（Qwen2.5-1.5B，ShopSim 验证集 50 任务，同一批任务，各 1 次重复）：
+  开启前缀复用后平均 cached tokens 0 → **344**（约占输入 14%），平均延迟 **4.91s → 4.41s**，
+  p95 **11.4s → 10.4s**（`experiments/shopsim/val_1p5b.json` vs `val_1p5b_r1.json`）。
 
 ## 6. 可观测、归因、护栏
 

@@ -58,7 +58,7 @@ class HoldoutAccessLog:
 
         self.path.parent.mkdir(parents=True, exist_ok=True)
         entry = {"purpose": purpose, "variants": variants, "n_tasks": n_tasks,
-                 "at": dt.datetime.now(dt.UTC).isoformat()}
+                 "at": dt.datetime.now(dt.timezone.utc).isoformat()}
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         self.entries.append(entry)

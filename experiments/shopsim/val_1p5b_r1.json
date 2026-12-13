@@ -1,0 +1,98 @@
+{
+  "pass@1": 0.2,
+  "pass@1_ci95": [
+    0.1,
+    0.32
+  ],
+  "pass^1": 0.2,
+  "n_runs": 50,
+  "n_tasks": 50,
+  "repeat": 1,
+  "by_difficulty": {
+    "1": {
+      "n": 15,
+      "success_rate": 0.3333333333333333
+    },
+    "2": {
+      "n": 20,
+      "success_rate": 0.25
+    },
+    "3": {
+      "n": 15,
+      "success_rate": 0.0
+    }
+  },
+  "by_category": {
+    "address": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "cancel": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "close_account": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "create_order": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "fresh_escalate": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "high_value": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "multi_refund": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "points": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "refund": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "shipped_address": {
+      "n": 5,
+      "success_rate": 0.0
+    }
+  },
+  "avg_tokens": 2406.08,
+  "avg_cached_tokens": 343.74,
+  "avg_cost_usd": 3.346992e-05,
+  "avg_latency_s": 4.4052,
+  "p95_latency_s": 10.43,
+  "avg_steps": 1.2,
+  "total_approvals": 0,
+  "wall_clock_s": 127.1,
+  "status_counts": {
+    "completed": 50
+  },
+  "config": {
+    "split": "val",
+    "model": "local-1.5b",
+    "base_url": "http://127.0.0.1:19555/v1",
+    "repeat": 1,
+    "max_steps": 14,
+    "limit": null,
+    "temperature": 0.0,
+    "concurrency": 2,
+    "budget_tokens": 48000
+  },
+  "provenance": {
+    "git_commit": "dd5999bcf93f70cca08b0da52e35850066d71d75",
+    "dirty": true,
+    "seed": 0,
+    "config_hash": "e32315685062ee5e",
+    "created_at": "2026-12-13T11:55:13.619674+00:00",
+    "command": "scripts/run_shopsim_eval.py --split val --repeat 1 --concurrency 2 --base-url http://127.0.0.1:19555/v1 --model local-1.5b --max-steps 14 --out experiments/shopsim/val_1p5b_r1.json --raw-log experiments/shopsim/val_1p5b_r1.jsonl --workdir runs/shopsim_eval_r1 --allow-dirty",
+    "raw_log": "experiments/shopsim/val_1p5b_r1.jsonl"
+  }
+}

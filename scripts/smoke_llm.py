@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from helmsman.llm.gateway import LLMRequest, OpenAICompatClient
+from helmsman.llm.gateway import LLMRequest, OpenAICompatClient  # noqa: E402
 
 TOOLS = [{"type": "function", "function": {"name": "order.query", "description": "查询订单",
                                            "parameters": {"type": "object",
@@ -25,7 +25,7 @@ TOOLS = [{"type": "function", "function": {"name": "order.query", "description":
 
 
 class Fake(BaseHTTPRequestHandler):
-    def do_POST(self) -> None:
+    def do_POST(self) -> None:  # noqa: N802
         n = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(n) or b"{}")
         if "tools" not in body:

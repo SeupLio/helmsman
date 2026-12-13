@@ -79,7 +79,7 @@ class Engine:
         try:
             return self.tokenizer.apply_chat_template(messages, tools=tools or None,
                                                       tokenize=False, add_generation_prompt=True)
-        except Exception:
+        except Exception:  # noqa: BLE001
             # 模型模板不支持 tools 时退化为纯文本（工具调用仍可被 RE 解析）
             text = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in messages)
             if tools:
@@ -103,7 +103,7 @@ class Engine:
         past = cached if cached is not None else None
         feed = ids[lcp:] if past is not None else ids
         input_ids = torch.tensor([feed], device=self.model.device)
-        max_new = int(body.get("max_tokens") or 256)
+        max_new = int((body.get("max_tokens") or 256))
         ttft = None
         out_ids: list[int] = []
         cur_past = past
