@@ -37,8 +37,9 @@ def load_cards(n: int = 12) -> list[str]:
 
 
 def run_method(method: str, args: argparse.Namespace) -> dict:
+    workdir = pathlib.Path(args.workdir) / f"{method}_s{args.seed}"
     harness = ExperimentHarness(args.data, budget_gpu_minutes=args.budget_min,
-                                workdir=args.workdir / f"{method}_s{args.seed}",
+                                workdir=workdir,
                                 lineage_path=args.lineage)
     rng = random.Random(args.seed)
     history: list[dict] = []

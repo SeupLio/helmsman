@@ -21,6 +21,7 @@ DEFAULT_PRICES: dict[str, Price] = {
     # 本地档：折算自单卡 A100 每小时成本，按吞吐摊到 token（影子价格）
     "local-7b": Price(input_per_m=0.06, output_per_m=0.12, cached_input_per_m=0.012),
     "local-3b": Price(input_per_m=0.03, output_per_m=0.06, cached_input_per_m=0.006),
+    "local-1.5b": Price(input_per_m=0.015, output_per_m=0.03, cached_input_per_m=0.003),
     # 中档：主流中杯 API 公开价
     "mid-api": Price(input_per_m=0.50, output_per_m=1.50, cached_input_per_m=0.125),
     # 旗舰档：主流旗舰 API 公开价
