@@ -1,0 +1,15 @@
+{
+  "n_traces": 0,
+  "n_dedup": 0,
+  "n_sft": 0,
+  "n_dpo": 0,
+  "excluded_task_ids": 80,
+  "ngram_overlap_with_excluded": 0.0,
+  "task_ids": [],
+  "leakage": {
+    "n_samples": 0,
+    "n_task_ids": 0,
+    "leaked_task_ids": [],
+    "ok": true
+  }
+}

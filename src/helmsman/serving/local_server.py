@@ -38,16 +38,16 @@ class PrefixCache:
         self.cached_tokens = 0
 
     def lookup(self, ids: list[int]) -> tuple[int, Any | None]:
+        """只接受“缓存序列是新输入的前缀”的命中，避免 crop 改写共享缓存。"""
         self.queries += 1
         best_len, best_cache = 0, None
         for tokens, cache in self.entries:
-            n = min(len(tokens), len(ids))
-            i = 0
-            while i < n and tokens[i] == ids[i]:
-                i += 1
-            if i > best_len:
-                best_len, best_cache = i, cache
-        if best_len >= 16 and best_cache is not None:
+            n = len(tokens)
+            if n < 16 or n > len(ids):
+                continue
+            if ids[:n] == tokens and n > best_len:
+                best_len, best_cache = n, cache
+        if best_cache is not None:
             self.hits += 1
             self.cached_tokens += best_len
         return best_len, best_cache
@@ -88,64 +88,55 @@ class Engine:
 
     @torch.inference_mode()
     def generate(self, body: dict[str, Any]) -> dict[str, Any]:
-        with self.lock:
+        with self.lock:      # 单卡串行：并发请求排队，避免共享 KV 缓存被并发改写
             self.running += 1
-        t0 = time.perf_counter()
-        try:
-            prompt = self._prompt(body)
-            ids = self.tokenizer(prompt, return_tensors="pt").input_ids[0].tolist()
-            lcp, cached = self.cache.lookup(ids)
-            if cached is not None and lcp > 0:
-                past = cached
-                # crop 到公共前缀长度（不同 transformers 版本 API 略有差异）
-                try:
-                    if hasattr(past, "crop"):
-                        past.crop(lcp)
-                    else:
-                        past = tuple(tuple(t[:, :, :lcp, :] for t in layer) for layer in past)
-                except Exception:
-                    past, lcp = None, 0
-                feed = ids[lcp:]
-            else:
-                past, lcp, feed = None, 0, ids
-            input_ids = torch.tensor([feed], device=self.model.device)
-            max_new = int(body.get("max_tokens") or 256)
-            ttft = None
-            out_ids: list[int] = []
-            cur_past = past
-            for _ in range(max_new):
-                o = self.model(input_ids=input_ids, past_key_values=cur_past, use_cache=True)
-                nxt = int(o.logits[:, -1, :].argmax(dim=-1).item())
-                cur_past = o.past_key_values
-                out_ids.append(nxt)
-                if ttft is None:
-                    ttft = (time.perf_counter() - t0) * 1000
-                if nxt == self.tokenizer.eos_token_id:
-                    break
-                input_ids = torch.tensor([[nxt]], device=self.model.device)
-            self.cache.put(ids + out_ids, cur_past)
-            text = self.tokenizer.decode(out_ids, skip_special_tokens=True)
-            calls = []
-            for i, m in enumerate(TOOL_CALL_RE.finditer(text)):
-                try:
-                    d = json.loads(m.group(1))
-                    calls.append({"id": f"call_{i}", "type": "function",
-                                  "function": {"name": d.get("name", ""),
-                                               "arguments": json.dumps(d.get("arguments") or {}, ensure_ascii=False)}})
-                except json.JSONDecodeError:
-                    continue
-            content = TOOL_CALL_RE.sub("", text).strip() or None
-            latency = (time.perf_counter() - t0) * 1000
-            return {"model": body.get("model") or self.model_name,
-                    "choices": [{"message": {"role": "assistant", "content": content,
-                                             "tool_calls": calls or None},
-                                 "finish_reason": "tool_calls" if calls else "stop"}],
-                    "usage": {"prompt_tokens": len(ids), "completion_tokens": len(out_ids),
-                              "prompt_tokens_details": {"cached_tokens": lcp}},
-                    "ttft_ms": ttft, "latency_ms": latency}
-        finally:
-            with self.lock:
+            try:
+                return self._generate_locked(body)
+            finally:
                 self.running -= 1
+
+    def _generate_locked(self, body: dict[str, Any]) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        prompt = self._prompt(body)
+        ids = self.tokenizer(prompt, return_tensors="pt").input_ids[0].tolist()
+        lcp, cached = self.cache.lookup(ids)
+        past = cached if cached is not None else None
+        feed = ids[lcp:] if past is not None else ids
+        input_ids = torch.tensor([feed], device=self.model.device)
+        max_new = int(body.get("max_tokens") or 256)
+        ttft = None
+        out_ids: list[int] = []
+        cur_past = past
+        for _ in range(max_new):
+            o = self.model(input_ids=input_ids, past_key_values=cur_past, use_cache=True)
+            nxt = int(o.logits[:, -1, :].argmax(dim=-1).item())
+            cur_past = o.past_key_values
+            out_ids.append(nxt)
+            if ttft is None:
+                ttft = (time.perf_counter() - t0) * 1000
+            if nxt == self.tokenizer.eos_token_id:
+                break
+            input_ids = torch.tensor([[nxt]], device=self.model.device)
+        self.cache.put(ids + out_ids, cur_past)
+        text = self.tokenizer.decode(out_ids, skip_special_tokens=True)
+        calls = []
+        for i, m in enumerate(TOOL_CALL_RE.finditer(text)):
+            try:
+                d = json.loads(m.group(1))
+                calls.append({"id": f"call_{i}", "type": "function",
+                              "function": {"name": d.get("name", ""),
+                                           "arguments": json.dumps(d.get("arguments") or {}, ensure_ascii=False)}})
+            except json.JSONDecodeError:
+                continue
+        content = TOOL_CALL_RE.sub("", text).strip() or None
+        latency = (time.perf_counter() - t0) * 1000
+        return {"model": body.get("model") or self.model_name,
+                "choices": [{"message": {"role": "assistant", "content": content,
+                                         "tool_calls": calls or None},
+                             "finish_reason": "tool_calls" if calls else "stop"}],
+                "usage": {"prompt_tokens": len(ids), "completion_tokens": len(out_ids),
+                          "prompt_tokens_details": {"cached_tokens": lcp}},
+                "ttft_ms": ttft, "latency_ms": latency}
 
 
 def build_app(engine: Engine) -> FastAPI:

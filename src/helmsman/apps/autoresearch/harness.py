@@ -154,8 +154,8 @@ class ExperimentHarness:
                     self.n_smoke_failed += 1
                     self._log(rec)
                     return rec
-            cfg_abs = sandbox / config_path if not pathlib.Path(config_path).is_absolute() else \
-                pathlib.Path(config_path)
+            cfg_path = pathlib.Path(config_path)
+            cfg_abs = cfg_path if cfg_path.exists() else (sandbox / cfg_path)
             rec.config_hash = self._hash_file(cfg_abs)[:16]
             # 冒烟
             smoke = self._run_train(sandbox, cfg_abs, seed, self.workdir / exp_id / "smoke.json", smoke=True,

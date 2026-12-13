@@ -93,7 +93,7 @@ def run_method(method: str, args: argparse.Namespace) -> dict:
             trial += 1
             print(f"[optuna] trial {trial} val_gauc={rec_d.get('val_gauc')} used={used:.1f}m", flush=True)
             continue
-        cfg = pathlib.Path(harness.workdir) / "configs" / f"trial_{trial}.yaml"
+        cfg = (pathlib.Path(harness.workdir) / "configs" / f"trial_{trial}.yaml").resolve()
         cfg.parent.mkdir(parents=True, exist_ok=True)
         cfg.write_text(to_yaml(params), encoding="utf-8")
         rec = harness.run(method, str(cfg), seed=args.seed, max_gpu_minutes=args.trial_minutes)
