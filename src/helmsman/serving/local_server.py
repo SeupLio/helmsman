@@ -144,9 +144,16 @@ class Engine:
         for i, m in enumerate(TOOL_CALL_RE.finditer(text)):
             try:
                 d = json.loads(m.group(1))
+                args = d.get("arguments") or {}
+                if isinstance(args, str):
+                    # 模型可能把 arguments 再编码成字符串
+                    try:
+                        args = json.loads(args)
+                    except json.JSONDecodeError:
+                        pass
                 calls.append({"id": f"call_{i}", "type": "function",
                               "function": {"name": d.get("name", ""),
-                                           "arguments": json.dumps(d.get("arguments") or {}, ensure_ascii=False)}})
+                                           "arguments": json.dumps(args, ensure_ascii=False)}})
             except json.JSONDecodeError:
                 continue
         content = TOOL_CALL_RE.sub("", text).strip() or None

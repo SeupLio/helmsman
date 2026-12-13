@@ -72,9 +72,13 @@ def _parse_tool_calls(raw: list[dict[str, Any]]) -> list[ToolCallOut]:
         err: str | None = None
         args: dict[str, Any] = {}
         try:
-            args = json.loads(s) if isinstance(s, str) else dict(s)
-            if not isinstance(args, dict):
+            parsed = json.loads(s) if isinstance(s, str) else dict(s)
+            if isinstance(parsed, str):
+                # 有些模型会把 arguments 再编码成字符串（双重 JSON），这里解开
+                parsed = json.loads(parsed)
+            if not isinstance(parsed, dict):
                 raise ValueError("arguments must be an object")
+            args = parsed
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
         out.append(ToolCallOut(id=c.get("id", ""), name=fn.get("name", ""), arguments=args,
