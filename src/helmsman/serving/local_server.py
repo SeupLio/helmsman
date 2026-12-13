@@ -1,0 +1,192 @@
+"""本地 OpenAI 兼容服务：transformers + 跨请求前缀 KV 缓存（vLLM 不可用时的等价实现）。
+
+为什么自己写：
+- 本机没有 docker，vLLM 安装在受限网络下反复中断（见 ADR-003）；
+- 我们需要真实的 TTFT、TPOT、前缀缓存命中与 `/metrics`，而不是 mock。
+实现要点：
+- 同一 token 前缀的 `past_key_values` 会被缓存并 crop 复用，命中长度作为 `cached_tokens` 返回；
+- 贪心解码（temperature=0），输出解析 Qwen 的 `<tool_call>{...}</tool_call>` 为 OpenAI tool_calls；
+- `/metrics` 暴露 `vllm:num_requests_running/waiting` 兼容名字 + 前缀缓存计数器。
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import threading
+import time
+from typing import Any
+
+import torch
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+
+TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+
+
+class PrefixCache:
+    """极简前缀 KV 缓存：LRU + 最长公共前缀复用。"""
+
+    def __init__(self, max_entries: int = 64) -> None:
+        self.max_entries = max_entries
+        self.entries: list[tuple[list[int], Any]] = []
+        self.hits = 0
+        self.queries = 0
+        self.cached_tokens = 0
+
+    def lookup(self, ids: list[int]) -> tuple[int, Any | None]:
+        self.queries += 1
+        best_len, best_cache = 0, None
+        for tokens, cache in self.entries:
+            n = min(len(tokens), len(ids))
+            i = 0
+            while i < n and tokens[i] == ids[i]:
+                i += 1
+            if i > best_len:
+                best_len, best_cache = i, cache
+        if best_len >= 16 and best_cache is not None:
+            self.hits += 1
+            self.cached_tokens += best_len
+        return best_len, best_cache
+
+    def put(self, ids: list[int], cache: Any) -> None:
+        self.entries.append((ids, cache))
+        if len(self.entries) > self.max_entries:
+            self.entries.pop(0)
+
+
+class Engine:
+    def __init__(self, model_path: str, dtype: str = "bfloat16", device: str = "cuda") -> None:
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_path, torch_dtype=getattr(torch, dtype), device_map=device, trust_remote_code=True)
+        self.model.eval()
+        self.cache = PrefixCache()
+        self.running = 0
+        self.waiting = 0
+        self.lock = threading.Lock()
+        self.model_name = os.path.basename(model_path.rstrip("/"))
+
+    def _prompt(self, body: dict[str, Any]) -> str:
+        messages = body.get("messages") or []
+        tools = body.get("tools") or []
+        try:
+            return self.tokenizer.apply_chat_template(messages, tools=tools or None,
+                                                      tokenize=False, add_generation_prompt=True)
+        except Exception:  # noqa: BLE001
+            # 模型模板不支持 tools 时退化为纯文本（工具调用仍可被 RE 解析）
+            text = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in messages)
+            if tools:
+                text += "\n可用工具：\n" + json.dumps(tools, ensure_ascii=False)
+            return text + "\nassistant:"
+
+    @torch.inference_mode()
+    def generate(self, body: dict[str, Any]) -> dict[str, Any]:
+        with self.lock:
+            self.running += 1
+        t0 = time.perf_counter()
+        try:
+            prompt = self._prompt(body)
+            ids = self.tokenizer(prompt, return_tensors="pt").input_ids[0].tolist()
+            lcp, cached = self.cache.lookup(ids)
+            if cached is not None and lcp > 0:
+                past = cached
+                # crop 到公共前缀长度（不同 transformers 版本 API 略有差异）
+                try:
+                    if hasattr(past, "crop"):
+                        past.crop(lcp)
+                    else:
+                        past = tuple(tuple(t[:, :, :lcp, :] for t in layer) for layer in past)
+                except Exception:  # noqa: BLE001
+                    past, lcp = None, 0
+                feed = ids[lcp:]
+            else:
+                past, lcp, feed = None, 0, ids
+            input_ids = torch.tensor([feed], device=self.model.device)
+            max_new = int((body.get("max_tokens") or 256))
+            ttft = None
+            out_ids: list[int] = []
+            cur_past = past
+            for _ in range(max_new):
+                o = self.model(input_ids=input_ids, past_key_values=cur_past, use_cache=True)
+                nxt = int(o.logits[:, -1, :].argmax(dim=-1).item())
+                cur_past = o.past_key_values
+                out_ids.append(nxt)
+                if ttft is None:
+                    ttft = (time.perf_counter() - t0) * 1000
+                if nxt == self.tokenizer.eos_token_id:
+                    break
+                input_ids = torch.tensor([[nxt]], device=self.model.device)
+            self.cache.put(ids + out_ids, cur_past)
+            text = self.tokenizer.decode(out_ids, skip_special_tokens=True)
+            calls = []
+            for i, m in enumerate(TOOL_CALL_RE.finditer(text)):
+                try:
+                    d = json.loads(m.group(1))
+                    calls.append({"id": f"call_{i}", "type": "function",
+                                  "function": {"name": d.get("name", ""),
+                                               "arguments": json.dumps(d.get("arguments") or {}, ensure_ascii=False)}})
+                except json.JSONDecodeError:
+                    continue
+            content = TOOL_CALL_RE.sub("", text).strip() or None
+            latency = (time.perf_counter() - t0) * 1000
+            return {"model": body.get("model") or self.model_name,
+                    "choices": [{"message": {"role": "assistant", "content": content,
+                                             "tool_calls": calls or None},
+                                 "finish_reason": "tool_calls" if calls else "stop"}],
+                    "usage": {"prompt_tokens": len(ids), "completion_tokens": len(out_ids),
+                              "prompt_tokens_details": {"cached_tokens": lcp}},
+                    "ttft_ms": ttft, "latency_ms": latency}
+        finally:
+            with self.lock:
+                self.running -= 1
+
+
+def build_app(engine: Engine) -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, Any]:
+        return {"ok": True, "model": engine.model_name}
+
+    @app.post("/v1/chat/completions")
+    async def chat(req: Request) -> JSONResponse:
+        body = await req.json()
+        result = await asyncio.to_thread(engine.generate, body)
+        return JSONResponse(result)
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def metrics() -> str:
+        c = engine.cache
+        lines = [
+            "# TYPE vllm:num_requests_running gauge", f"vllm:num_requests_running {engine.running}",
+            "# TYPE vllm:num_requests_waiting gauge", f"vllm:num_requests_waiting {engine.waiting}",
+            "# TYPE helmsman_prefix_cache_queries_total counter",
+            f"helmsman_prefix_cache_queries_total {c.queries}",
+            "# TYPE helmsman_prefix_cache_hits_total counter", f"helmsman_prefix_cache_hits_total {c.hits}",
+            "# TYPE helmsman_prefix_cache_tokens_total counter",
+            f"helmsman_prefix_cache_tokens_total {c.cached_tokens}",
+        ]
+        return "\n".join(lines) + "\n"
+
+    return app
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="/mnt/data_disk_2/lipeishuo/models/Qwen2.5-1.5B-Instruct")
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--dtype", default="bfloat16")
+    ap.add_argument("--device", default="cuda")
+    a = ap.parse_args()
+    engine = Engine(a.model, a.dtype, a.device)
+    uvicorn.run(build_app(engine), host="127.0.0.1", port=a.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()
