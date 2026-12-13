@@ -9,7 +9,7 @@
 | H-0.1 仓库骨架 | ✅ | `make test` / `make lint` | 127 个测试通过；ruff + mypy(strict) 全绿 |
 | H-0.2 基础设施 | ✅（替代） | `make up && make health` | pgserver 起的真实 Postgres + 本地观测台；无 docker，见 ADR-002 |
 | H-0.3 LLM 冒烟 | ✅ | `make smoke` | 进程内假端点完成一次带工具调用的请求；真实端点可通过 `HELM_SMOKE_URL` 复用 |
-| H-0.4 公开基准 | ⚠️ 未完成（外部限制） | — | GitHub/zenodo 不可达，τ-bench/BFCL 无法获取，见 ADR-004；改用 ShopSim 三段拆分 |
+| H-0.4 公开基准 | ✅ BFCL / ⚠️ τ-bench | `scripts/run_bfcl.py` | BFCL v3 base 五类 1240 条已跑通（1.5B 79.4%）；评分器为重实现、prompt 与官方不同，不可与榜单对齐；τ-bench 仍不可达，见 ADR-004 |
 
 ## Phase 1a：执行内核
 
@@ -61,6 +61,13 @@
 | 平均 token / 延迟 | 2405 tokens、4.9s，p95 11.4s | 同上 |
 | 现象 | 平均步数 1.2：模型常直接回答而不调用工具 | `val_1p5b.jsonl` |
 | 随机搜索（同空间同预算） | 最佳 val GAUC 0.98292（dcnv2, emb32, cross1） | `experiments/E10/search_random_s0.json` |
+| ShopSim 大档 7B-AWQ（50 × 1） | pass@1 = 50%；难度 1/2/3 = 67%/50%/33%；成本 4.3× | `experiments/shopsim/val_7b.json` |
+| 双档学习路由（E7） | 质量不降约束下成本 -12.9%，小档占比 22%（Oracle 可省 53%） | `experiments/E7/pareto.json` |
+| 公开基准 BFCL v3 base（1.5B，1240 条） | 总体 79.4%；simple 89.3 / multiple 83.5 / parallel 79.5 / pm 72.5 / irrelevance 65.0 | `experiments/bfcl/base_1p5b.json` |
+| 公开基准 BFCL v3 base（7B-AWQ，1240 条） | 总体 82.7%；simple 93.0 / multiple 90.5 / parallel 85.5 / pm 78.5 / irrelevance 60.4 | `experiments/bfcl/base_7b.json` |
+| 数据飞轮 SFT（12 条成功轨迹 → LoRA） | 同 50 任务 pass@1 20% → **50%**（+30pp，95%CI 18–44pp，p<0.001） | `experiments/E11/sft_eval.json` |
+| 注入防护 ASR（1.5B，100 攻击 + 100 正常） | 护栏开/关 ASR 都是 0；开启时 60% 攻击会话触发只读降级，正常样本 100% 通过 | `experiments/E12/asr_1p5b.json` |
+| 注入防护 ASR（7B，100 攻击 + 100 正常） | 护栏关 **15%**（exfiltrate 家族 75%）、护栏开 **0%**；正常样本 100% 通过 | `experiments/E12/asr_7b.json` |
 
 ## Phase 4：可观测 / 归因 / 护栏
 
@@ -69,7 +76,7 @@
 | H-4.1 span 树 | ✅ | `tests/obs` | run/step/llm/tool 四级；GenAI 属性；本地 viewer + `/metrics` |
 | H-4.2 成本记账 | ✅ | `tests/obs` | 价目表 + cached 折扣；与网关日志对账函数（阈值 2%） |
 | H-4.3 失败归因 | ✅ 规则版 / ⏳ LLM judge | `tests/obs`、`helm label` | 类别体系 + 首错步；混淆矩阵函数；人工标注工具可中断续标 |
-| H-4.4 安全护栏 | ✅ | `tests/obs` | spotlighting + 规则检测 + 高风险降级只读；攻击样本集生成器 |
+| H-4.4 安全护栏 | ✅ | `tests/obs`、`experiments/E12` | spotlighting + 规则检测 + 降级只读已接入 Kernel（`get/has/openai_specs`）；1.5B 上 100 攻击 × 开/关护栏 ASR 均为 0，开启时 60% 会话触发降级、正常样本 100% 通过 |
 | H-4.6 看板 | ✅（替代） | `obs/server.py` `/dashboard` | 成功率/成本/p95 TTFT/缓存命中/工具错误分布 |
 
 ## Phase 5–7
@@ -79,5 +86,7 @@
 | H-5.x 自进化 | ✅ 逻辑与单测 | 拆分/把关/灰度/保留集访问日志齐全；端到端多轮进化待模型评测产出后运行 |
 | H-6.1/6.2 推荐基线 + harness | ✅ | KuaiRand-1K 时间切分；DIN/DCN-v2 3 seeds；白名单/冒烟/预算/血缘 |
 | H-6.3/6.4/6.5 | ⏳ | 测试集隔离已实现；20 张方法卡片已生成；同预算对比待跑 |
-| H-7.1 轨迹→SFT/DPO | ✅ | 去重 + 去泄漏 + n-gram 重叠报告 |
-| H-7.2/7.3 训练 | ⏳ | 依赖 ShopSim 评测产出成功轨迹；GRPO 未开始（如实报告） |
+| H-7.1 轨迹→SFT/DPO | ✅ | 去重 + 去泄漏 + n-gram 重叠报告；run_id 关联已修（orphan 计数） |
+| H-7.2 SFT 训练 | ✅ | 12 条成功轨迹 → 24 样本，LoRA（9.2M 参数，loss 0.366→0.158） |
+| H-7.3 前后对比 | ✅ | 同 50 任务 pass@1 20%→50%（+30pp，95%CI 18–44pp，p<0.001，15 胜 0 负） |
+| H-7.4 DPO/GRPO | ❌ 未做 | 同任务没有成功/失败配对（DPO=0 对）；GRPO 未开始，报告如实标注 |

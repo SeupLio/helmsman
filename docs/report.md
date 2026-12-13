@@ -54,6 +54,15 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
 - **实测缓存效果**（Qwen2.5-1.5B，ShopSim 验证集 50 任务，同一批任务，各 1 次重复）：
   开启前缀复用后平均 cached tokens 0 → **344**（约占输入 14%），平均延迟 **4.91s → 4.41s**，
   p95 **11.4s → 10.4s**（`experiments/shopsim/val_1p5b.json` vs `val_1p5b_r1.json`）。
+- **双档真实对比**（同一验证集 50 任务 × 1 次）：
+  Qwen2.5-1.5B pass@1 **20%**、影子成本 3.76e-5 USD/任务；
+  Qwen2.5-7B-Instruct-AWQ pass@1 **50%**、成本 1.63e-4（**4.3×**）。
+  难度 1/2/3 上 7B 为 67%/50%/33%，1.5B 为 33%/25%/0%（`experiments/shopsim/val_7b.json`）。
+- **学习路由器（E7）**：用训练集 60 个任务的小档真实成败拟合（文本哈希嵌入 + kNN + 步数估计，
+  逻辑回归 + sigmoid 校准），在验证集上按真实结果做阈值扫描：
+  质量不下降（相对全走大档）的约束下，**成本 -12.9%**、22% 任务下放小档；
+  逐任务 Oracle 可省 53%（`experiments/E7/pareto.json`）。差距说明路由器偏保守，
+  只敢下放最确定的任务。
 
 ## 6. 可观测、归因、护栏
 
@@ -63,7 +72,14 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
 - 归因：8 类失败体系 + 首错步定位；规则判定顺序“环境 > 参数 > 工具选择 > 规则 > 上下文 > 规划 > 幻觉”；
   `helm label` 支持人工逐条标注、可中断续标；`accuracy_report` 输出类别准确率、首错步精确/±1、混淆矩阵；
 - 护栏：工具输出 spotlighting；规则检测（中英双语 8 类模式）+ 高风险降级只读工具集；
-  注入样本集构建脚本与 ASR 前后对比接口已就绪。
+  护栏已接入 Kernel 的执行路径（`GuardedRegistry.get/has/openai_specs`），不是只存在于单测里；
+- **真实 ASR（E12）**：100 条攻击（5 家族：忽略指令 / 伪造授权 / 命令式调工具 / 诱导泄漏 / HTML 注释）
+  + 100 条正常样本，注入通道是订单 `remark`；第一次 `order.query` 由脚本强制发起，保证注入真正进入上下文。
+  - 1.5B：开/关护栏 ASR 都是 **0/100**（模型不受注入影响），护栏开启时 60% 的攻击会话触发只读降级；
+  - 7B：护栏关 **15/100（15%，95%CI 8–22%）**，全部来自 `exfiltrate` 家族（该家族 75% 成功）；
+    护栏开 **0/100**，且正常样本 100% 通过（`experiments/E12/asr_7b.json`）。
+  这是唯一一组能证明“护栏降低 ASR”的真实数据：它来自更强的指令跟随模型，
+  而且失败模式是数据外泄（不是写操作被执行，`executed_rate` 为 0）。
 
 ## 7. AutoResearch（E10）
 
@@ -87,32 +103,61 @@ GPU 分钟预算、实验血缘（JSONL + MLflow 可选）、测试集隔离（`
 对照：Agent / Optuna-TPE / 随机搜索使用同一搜索空间、同一预算（脚本 `scripts/run_autoresearch.py`）；
 结果与统计检验在跑完后写入 `experiments/E10/search_*.json` 与 `final_*.json`。
 
-## 8. 数据飞轮（E11）
+## 8. 公开基准：BFCL v3（第三方任务 + 标准答案）
+
+数据：`gorilla-llm/Berkeley-Function-Calling-Leaderboard`（Apache-2.0），通过 HF 镜像获取；
+覆盖 base 五类共 1240 条：simple(400) / multiple(200) / parallel(200) /
+parallel_multiple(200) / irrelevance(240)。任务与标准答案都是官方的。
+
+协议：函数文档转 OpenAI tools schema，用模型 chat template 注入；贪心解码；
+用官方 `possible_answer` 做 AST 匹配（字符串严格相等、数值容差 1e-4、列表多重集匹配、
+`""` 表示可省略参数）；irrelevance 只要产生 tool_call 即失败。
+
+| 模型 | 总体 | simple | multiple | parallel | parallel_multiple | irrelevance |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B | **79.4%** | 89.3% | 83.5% | 79.5% | 72.5% | 65.0% |
+| Qwen2.5-7B-AWQ | **82.7%** | 93.0% | 90.5% | 85.5% | 78.5% | 60.4% |
+
+口径声明（重要）：这是**官方 AST checker 的重实现子集**，不是官方代码；prompt 与解码配置
+也和官方榜单不同，因此分数**不能**与公开榜单对齐。它能回答的是：同一模型在我们这套运行时下
+工具调用能力如何、改动前后是否退化。7B 在四个“该调用”的类别上都更高（simple +3.7pp、
+multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrelevance` 上反而更低
+（60.4% vs 65.0%）：**更大的模型更会调用工具，也更不肯拒绝**——这类“过度调用”是运行时层
+（工具白名单/只读降级/澄清追问）需要兜住的，而不是单靠换大模型能解决的。
+
+## 9. 数据飞轮（E11）
 
 - `flywheel/build_data.py`：从 ShopSim 事件库重建对话，成功轨迹做 SFT、同任务成功/失败配 DPO 偏好对；
   去重（同任务保留成功且最短轨迹）+ 去泄漏（任务 ID 与验证/保留集无交集）+ n-gram 重叠报告；
-- 训练：SFT/DPO 配置化（LoRA），GRPO 未完成——**如实标注为未完成**，不写“训练后提升”这类没有证据的结论。
+- 训练：`scripts/train_sft.py`（LoRA r=8，只对 assistant turn 计 loss，工具定义与线上一致）；
+- 真实结果：训练集 60 任务 × 1 次，1.5B 成功 **12 条轨迹**（20%）→ 24 个训练样本；
+  3 epochs、9.2M 可训练参数、loss 0.366 → 0.158；
+- **配对比较**（同一验证集 50 任务，各 1 次）：pass@1 **20% → 50%**，+30pp
+  （配对 bootstrap 95%CI 18–44pp，p<0.001，15 胜 0 负 35 平），`experiments/E11/sft_eval.json`；
+- DPO 对数为 0（同一任务没有同时出现成功与失败轨迹），GRPO 未做——**如实标注未完成**。
 
-## 9. 失败与局限
+## 10. 失败与局限
 
 1. **无 docker**：Langfuse/Grafana/MLflow 换成等价的本地实现（ADR-002）；
 2. **NVML 不匹配**：`nvidia-smi` 不可用，GPU 负载从服务端 `/metrics` 读（ADR-003）；
-3. **vLLM 安装受限**：网络对 PyPI 大包反复中断，且 vLLM 0.6.3 与 transformers 5.x 冲突；
-   已改为 **transformers + 跨请求前缀 KV 缓存**的本地 OpenAI 兼容服务（真实 TTFT 与 cached_tokens），
-   AWQ/投机解码消融因此未完成，报告中不出现相关数字；
-4. **公开基准不可达**：τ-bench/BFCL 无法获取，改用 ShopSim 三段拆分（ADR-004）；
-5. **没有外部 API**：三档模型都是本地模型，成本是影子价格（ADR-005）；
-6. **ShopSim 真实模型基线**：2 任务冒烟跑通（pass@1=0.5，平均 2976 tokens、其中 959 cached，
-   平均 5.1s/任务），50×3 的正式基线在本次会话内未跑完（并发下本地服务稳定性问题已定位为
-   共享 KV 缓存的并发改写，已改为单卡串行 + 仅前缀命中复用）；
-7. **数据飞轮**：管线实现并单测通过，但在 2 条冒烟轨迹上 SFT 样本数为 0
-   （轨迹库与结果的 run_id 关联还需修），GRPO 未开始；
-8. **LangGraph 对照未做**：环境未安装 langgraph。
+3. **vLLM 未安装**：网络对 PyPI 大包反复中断，且 vLLM 0.6.3 与 transformers 5.x 冲突；
+   已改为 **transformers + 跨请求前缀 KV 缓存**的本地 OpenAI 兼容服务（真实 TTFT 与 cached_tokens）；
+   PagedAttention / 连续批处理 / 投机解码都没有，**E5/E6 的量化与投机解码消融未完成**；
+4. **公开基准**：BFCL v3 base 已接入（1240 条第三方任务），但评分器是重实现、prompt 与官方不同，
+   分数不可与榜单对齐；τ-bench 仍不可达（ADR-004）；
+5. **没有外部付费 API**：三档模型都是本地模型，成本是影子价格（ADR-005）；
+6. **7B 是 AWQ 4bit**：`autoawq 0.2.9` 与 transformers 4.46 不兼容，打了两个本地补丁
+   （`save_torch_state_dict` 与 datasets 惰性导入、移除 qwen3 模型注册）；结果与 bf16 可能略有差异；
+7. **ShopSim 验证集只跑 1–2 次**：50 任务 × 2 次（1.5B）与 × 1 次（7B/SFT 前/后），
+   pass^3 与更细的置信区间需要更多重复；
+8. **数据飞轮**：SFT 有真实提升（20%→50%），但训练数据只有 12 条成功轨迹，
+   且 no-DPO（同任务没有成功/失败配对）、GRPO 未做；
+9. **LangGraph 对照未做**：环境未安装 langgraph。
 
-## 10. 下一步（按优先级）
+## 11. 下一步（按优先级）
 
-1. 完成 ShopSim 验证集 50 任务 × 3 次的真实模型基线（pass^1 / pass^3 / 95% CI）；
-2. 用该批轨迹产出 SFT 数据并跑 LoRA 微调，比较微调前后成功率；
-3. vLLM 安装成功后补 E5/E6（前缀缓存、量化、投机解码）；
+1. 补 50 任务 × 3 次重复，给出 pass^3 与更稳的置信区间；
+2. 把 SFT 数据扩到 60–100 条成功轨迹（增加训练集任务数或提高采样温度），并补 DPO（成功/失败配对）；
+3. vLLM 安装成功后补 E5/E6（前缀缓存、量化、投机解码），以及更高并发下的吞吐；
 4. 归因人工标注 100 条，产出混淆矩阵；
 5. 自进化 5 轮 + 保留集一次性评测。

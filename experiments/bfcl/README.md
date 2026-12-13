@@ -31,10 +31,15 @@
 
 ## 结果
 
-| 文件 | 模型 | 说明 |
-|---|---|---|
-| `base_1p5b.json` | Qwen2.5-1.5B-Instruct | 五类全量 1240 条 |
-| `base_7b.json` | Qwen2.5-7B-Instruct | 五类全量 1240 条 |
+| 文件 | 模型 | 总体 | simple | multiple | parallel | parallel_multiple | irrelevance |
+|---|---|---|---|---|---|---|---|
+| `base_1p5b.json` | Qwen2.5-1.5B | 79.4% | 89.3% | 83.5% | 79.5% | 72.5% | 65.0% |
+| `base_7b.json` | Qwen2.5-7B-AWQ | 82.7% | 93.0% | 90.5% | 85.5% | 78.5% | 60.4% |
+
+7B 在四个“该调用”的类别上全面更高（simple +3.7pp、multiple +7.0pp、parallel +6.0pp、
+parallel_multiple +6.0pp），但 `irrelevance` 反而更低（60.4% vs 65.0%）：
+更大的模型更会调用工具，也更不肯拒绝。`irrelevance` 的失败是“不该调用却调用”，
+这类问题需要在运行时层兜（只读降级、确认、澄清），而不是靠换大模型。
 
 命令：
 

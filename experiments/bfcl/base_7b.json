@@ -1,0 +1,108 @@
+{
+  "n": 1240,
+  "accuracy": 0.8274193548387097,
+  "macro_accuracy": 0.8158333333333333,
+  "by_category": {
+    "irrelevance": {
+      "n": 240,
+      "accuracy": 0.6041666666666666,
+      "errors": {
+        "ok": 145,
+        "unexpected_call": 95
+      },
+      "ci95": [
+        0.5416666666666666,
+        0.6666666666666666
+      ]
+    },
+    "multiple": {
+      "n": 200,
+      "accuracy": 0.905,
+      "errors": {
+        "extra_or_missing_call": 1,
+        "ok": 181,
+        "wrong_params": 18
+      },
+      "ci95": [
+        0.86,
+        0.945
+      ]
+    },
+    "parallel": {
+      "n": 200,
+      "accuracy": 0.855,
+      "errors": {
+        "extra_or_missing_call": 11,
+        "no_call": 1,
+        "ok": 171,
+        "wrong_params": 17
+      },
+      "ci95": [
+        0.805,
+        0.9
+      ]
+    },
+    "parallel_multiple": {
+      "n": 200,
+      "accuracy": 0.785,
+      "errors": {
+        "extra_or_missing_call": 12,
+        "ok": 157,
+        "wrong_params": 31
+      },
+      "ci95": [
+        0.725,
+        0.84
+      ]
+    },
+    "simple": {
+      "n": 400,
+      "accuracy": 0.93,
+      "errors": {
+        "ok": 372,
+        "wrong_name": 1,
+        "wrong_params": 27
+      },
+      "ci95": [
+        0.905,
+        0.955
+      ]
+    }
+  },
+  "avg_prompt_tokens": 353.76370967741934,
+  "avg_cached_tokens": 0,
+  "avg_latency_ms": 5562.719274193549,
+  "p95_latency_ms": 10526.3,
+  "ci95": [
+    0.8056451612903226,
+    0.8491935483870968
+  ],
+  "wall_clock_s": 3452.4,
+  "config": {
+    "benchmark": "BFCL_v3_base",
+    "categories": [
+      "simple",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "irrelevance"
+    ],
+    "model": "local-7b",
+    "base_url": "http://127.0.0.1:19557/v1",
+    "limit_per_category": null,
+    "max_tokens": 512,
+    "temperature": 0.0,
+    "concurrency": 2,
+    "data_dir": "/mnt/data_disk_2/lipeishuo/data/bfcl",
+    "scoring": "ast_reimpl_v1"
+  },
+  "provenance": {
+    "git_commit": "cef8a88572f5230ae9377f4c33da13fbcfe4acd3",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "173d7a0a6704cf44",
+    "created_at": "2026-12-13T14:42:34.757714+00:00",
+    "command": "scripts/run_bfcl.py --model local-7b --base-url http://127.0.0.1:19557/v1 --concurrency 2 --max-tokens 512 --out experiments/bfcl/base_7b.json --raw-log experiments/bfcl/base_7b.jsonl",
+    "raw_log": "experiments/bfcl/base_7b.jsonl"
+  }
+}
