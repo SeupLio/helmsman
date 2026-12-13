@@ -1,0 +1,101 @@
+{
+  "pass@1": 0.26,
+  "pass@1_ci95": [
+    0.19333333333333333,
+    0.3333333333333333
+  ],
+  "pass^3": 0.18,
+  "pass@3": 0.38,
+  "n_runs": 150,
+  "n_tasks": 50,
+  "repeat": 3,
+  "by_difficulty": {
+    "1": {
+      "n": 45,
+      "success_rate": 0.3111111111111111
+    },
+    "2": {
+      "n": 60,
+      "success_rate": 0.3333333333333333
+    },
+    "3": {
+      "n": 45,
+      "success_rate": 0.1111111111111111
+    }
+  },
+  "by_category": {
+    "address": {
+      "n": 15,
+      "success_rate": 0.9333333333333333
+    },
+    "cancel": {
+      "n": 15,
+      "success_rate": 0.0
+    },
+    "close_account": {
+      "n": 15,
+      "success_rate": 0.3333333333333333
+    },
+    "create_order": {
+      "n": 15,
+      "success_rate": 1.0
+    },
+    "fresh_escalate": {
+      "n": 15,
+      "success_rate": 0.0
+    },
+    "high_value": {
+      "n": 15,
+      "success_rate": 0.0
+    },
+    "multi_refund": {
+      "n": 15,
+      "success_rate": 0.0
+    },
+    "points": {
+      "n": 15,
+      "success_rate": 0.0
+    },
+    "refund": {
+      "n": 15,
+      "success_rate": 0.3333333333333333
+    },
+    "shipped_address": {
+      "n": 15,
+      "success_rate": 0.0
+    }
+  },
+  "avg_tokens": 2559.4333333333334,
+  "avg_cached_tokens": 1223.6066666666666,
+  "avg_cost_usd": 2.491232e-05,
+  "avg_latency_s": 1.231,
+  "p95_latency_s": 2.69,
+  "avg_steps": 1.2866666666666666,
+  "total_approvals": 5,
+  "wall_clock_s": 188.7,
+  "status_counts": {
+    "completed": 147,
+    "failed": 3
+  },
+  "config": {
+    "split": "val",
+    "model": "local-1.5b",
+    "base_url": "http://127.0.0.1:19555/v1",
+    "repeat": 3,
+    "max_steps": 16,
+    "limit": 50,
+    "temperature": 0.7,
+    "concurrency": 1,
+    "budget_tokens": 48000,
+    "seed": 500
+  },
+  "provenance": {
+    "git_commit": "0d1a1af46e67b82d493d1e88de12734b7ce043c1",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "b06d4e8a8c61c71f",
+    "created_at": "2026-12-13T15:34:48.236307+00:00",
+    "command": "scripts/run_shopsim_eval.py --split val --limit 50 --repeat 3 --seed 500 --temperature 0.7 --model local-1.5b --base-url http://127.0.0.1:19555/v1 --concurrency 1 --workdir runs/val_t07_1p5b --out experiments/shopsim/val_1p5b_t07_r3.json --raw-log experiments/shopsim/val_1p5b_t07_r3.jsonl",
+    "raw_log": "experiments/shopsim/val_1p5b_t07_r3.jsonl"
+  }
+}

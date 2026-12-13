@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helmsman — 可回放、会自我进化的 Agent 运行时</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B0B0C; --paper:#F3F3EF; --signal:#FF5A1F;
+  --g1:#141416; --g2:#1E1E21; --g3:#2C2C30; --g4:#6E6E73; --g5:#A1A1A6;
+  --ok:#4ADE80; --warn:#FBBF24; --info:#60A5FA;
+  --display:'Space Grotesk','Noto Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Noto Sans SC','Space Grotesk',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+.muted{color:var(--g5)}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--g5);border:1px solid var(--g3);border-radius:4px;padding:2px 8px}
+.tag.hot{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent)}
+.progress{position:fixed;top:0;left:0;height:2px;background:var(--signal);z-index:70;width:0}
+nav{position:fixed;inset:0 0 auto 0;z-index:50;background:rgba(11,11,12,.72);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--g2)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:52px;gap:16px}
+nav .brand{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+nav ul{display:flex;gap:22px;list-style:none;font-size:14px;color:var(--g5)}
+nav ul a{text-decoration:none;position:relative}
+nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--signal);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+nav ul a:hover{color:var(--paper)}
+nav ul a:hover::after{transform:scaleX(1)}
+@media (max-width:860px){nav ul{display:none}}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 24px 40px;position:relative}
+.wordmark{font-family:var(--display);font-weight:700;font-size:clamp(56px,13vw,184px);line-height:.88;letter-spacing:-.045em;display:flex;flex-wrap:wrap}
+.wordmark span{display:inline-block}
+.hero h2{font-family:var(--display);font-weight:500;font-size:clamp(26px,3.6vw,46px);line-height:1.15;letter-spacing:-.02em;margin-top:28px;max-width:17em}
+.hero h2 em{font-style:normal;color:var(--signal)}
+.hero .lead{margin-top:18px;max-width:40em;color:var(--g5)}
+.hero .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.ticker{margin-top:48px;border-top:1px solid var(--g2);border-bottom:1px solid var(--g2);height:44px;overflow:hidden;position:relative;font-family:var(--mono);font-size:13px;color:var(--g5)}
+.ticker .row{display:flex;gap:40px;white-space:nowrap;position:absolute;top:12px;left:0;will-change:transform}
+.ticker b{color:var(--paper);font-weight:500}
+.ticker .k{color:var(--signal)}
+section{position:relative}
+.sec{padding:140px 0 60px}
+.eyebrow{font-family:var(--mono);font-size:13px;color:var(--g4);margin-bottom:18px}
+.h{font-family:var(--display);font-weight:700;font-size:clamp(34px,5.4vw,72px);line-height:1.02;letter-spacing:-.035em;max-width:13em}
+.p{margin-top:22px;max-width:36em;color:var(--g5)}
+#recover{height:340vh}
+#recover .stick{position:sticky;top:52px;height:calc(100vh - 52px);display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:center}
+#recover .stick>*{min-width:0}
+.steps{list-style:none;margin-top:28px;display:grid;gap:10px;font-size:15px;color:var(--g4)}
+.steps li{padding-left:18px;position:relative;transition:color .3s}
+.steps li::before{content:"";position:absolute;left:0;top:.7em;width:8px;height:1px;background:currentColor}
+.steps li.on{color:var(--paper)}
+.steps li.on::before{background:var(--signal)}
+.term{background:var(--g1);border:1px solid var(--g2);border-radius:14px;overflow:hidden;font-family:var(--mono);font-size:13px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.term .bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--g2);color:var(--g4)}
+.term .bar .st{color:var(--paper)}
+.term .bar .st.dead{color:var(--signal)}
+.evs{padding:12px 0;height:min(54vh,480px);overflow:hidden;position:relative}
+.ev{display:grid;grid-template-columns:44px 150px 1fr;gap:12px;padding:5px 16px;height:31px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;color:var(--g5);white-space:nowrap;overflow:hidden}
+.ev>*{overflow:hidden;text-overflow:ellipsis}
+.ev.show{opacity:1;transform:none}
+.ev .t{color:var(--paper)}
+.ev.replay .t{color:var(--g5)}
+.ev.skip .d{color:var(--signal)}
+.kill{height:31px;padding:6px 16px;background:var(--signal);color:var(--ink);font-weight:500;opacity:0;transform:scaleY(.2);transition:opacity .2s,transform .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kill.show{opacity:1;transform:none}
+.meter{height:2px;background:var(--g2)}
+.meter i{display:block;height:100%;width:0;background:var(--paper);transition:width .1s linear}
+@media (max-width:900px){#recover{height:auto}#recover .stick{position:relative;top:0;height:auto;grid-template-columns:1fr;padding:120px 24px 40px}.evs{height:auto}.ev{grid-template-columns:120px 1fr}.ev .n{display:none}}
+.fork{display:grid;grid-template-columns:5fr 7fr;gap:48px;align-items:center}
+.fork>*{min-width:0}
+.forksvg{width:100%;height:auto;overflow:visible}
+.forksvg path{fill:none;stroke-width:2}
+.forksvg .base{stroke:var(--g4)}
+.forksvg .alt{stroke:var(--signal)}
+.forksvg .dead{stroke:var(--g3);stroke-dasharray:4 6}
+.forksvg circle{fill:var(--ink);stroke-width:2}
+.forksvg g{cursor:pointer;outline:none}
+.forksvg g:focus circle,.forksvg g:hover circle{stroke-width:4}
+.forksvg text{font-family:var(--mono);font-size:12px;fill:var(--g5)}
+.nodeinfo{margin-top:20px;font-family:var(--mono);font-size:13px;color:var(--g5);min-height:3.4em;border-left:2px solid var(--g3);padding-left:14px}
+@media (max-width:900px){.fork{grid-template-columns:1fr}}
+.route{display:grid;grid-template-columns:7fr 5fr;gap:40px;align-items:start;margin-top:56px}
+.route>*{min-width:0}
+.canvasbox{background:var(--g1);border:1px solid var(--g2);border-radius:14px;padding:12px;position:relative}
+canvas{display:block;width:100%;height:340px}
+.badge{position:absolute;top:14px;right:14px}
+.seg{display:inline-flex;border:1px solid var(--g3);border-radius:999px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;background:none;border:0;color:var(--g5);padding:7px 14px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.stat{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stat .v{font-family:var(--display);font-size:clamp(40px,5vw,64px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.stat .l{font-size:13px;color:var(--g4);margin-top:6px}
+.loads{margin-top:28px;display:grid;gap:8px}
+.loads div{display:grid;grid-template-columns:28px 1fr 48px;gap:10px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--g5)}
+.loads span.b{height:6px;background:var(--g2);border-radius:3px;overflow:hidden}
+.loads span.b i{display:block;height:100%;background:var(--paper);width:0;transition:width .4s ease-out}
+.note{margin-top:18px;font-size:13px;color:var(--g4)}
+@media (max-width:900px){.route{grid-template-columns:1fr}}
+.tablebox{overflow-x:auto;margin-top:48px}
+table{width:100%;min-width:900px;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--g4);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--g3)}
+td{padding:16px 12px;border-bottom:1px solid var(--g2);vertical-align:top}
+td.num{font-family:var(--mono);text-align:right;white-space:nowrap;cursor:help}
+td .ref{display:block;font-size:12px;color:var(--g4);margin-top:2px}
+tr.row:hover td{background:var(--g1)}
+.status{font-family:var(--mono);font-size:12px;color:var(--g5);white-space:nowrap}
+.status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:8px;vertical-align:1px}
+.status.t3::before{background:var(--warn)}
+.status.t2::before{background:var(--info)}
+.prov{position:fixed;z-index:60;pointer-events:none;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:12px;line-height:1.55;padding:10px 12px;border-radius:8px;max-width:320px;white-space:pre-line;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.prov.show{opacity:1;transform:none}
+.stack{margin-top:56px;display:grid;gap:8px;max-width:820px}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:baseline;padding:18px 20px;border:1px solid var(--g2);border-radius:10px;transition:border-color .2s,background .2s,transform .2s;outline:none}
+.layer b{font-family:var(--display);font-size:20px;letter-spacing:-.01em}
+.layer span{color:var(--g5);font-size:15px}
+.layer.hi{border-color:var(--paper);background:var(--g1);transform:translateX(4px)}
+.layer.dep{border-color:var(--g4)}
+@media (max-width:640px){.layer{grid-template-columns:1fr;gap:4px}}
+.fly{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;margin-top:56px}
+.bars{display:grid;gap:22px}
+.bar-row .k{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--g5);margin-bottom:8px}
+.bar{height:38px;background:var(--g2);border-radius:6px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--paper);transition:width 1.1s cubic-bezier(.2,.7,0,1)}
+.bar.alt i{background:var(--signal)}
+.bar b{position:absolute;right:10px;top:7px;font-family:var(--display);font-size:18px;color:var(--ink);mix-blend-mode:difference}
+.loop{position:relative;aspect-ratio:1;max-width:420px;margin:0 auto}
+.loop svg{width:100%;height:100%}
+.loop .ring{fill:none;stroke:var(--g3);stroke-width:1.5;stroke-dasharray:5 7}
+.loop .flow{fill:none;stroke:var(--signal);stroke-width:2;stroke-dasharray:8 10;animation:flow 2.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-180}}
+.loop text{font-family:var(--mono);font-size:12px;fill:var(--g5)}
+.loop .node{fill:var(--g1);stroke:var(--g3)}
+.limits{margin-top:48px;display:grid;gap:10px;max-width:900px}
+.limit{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:16px 20px;border-left:2px solid var(--g3);font-size:15px;color:var(--g5)}
+.limit b{font-family:var(--mono);font-size:13px;color:var(--paper)}
+footer{padding:120px 0 60px;color:var(--g4);font-size:14px}
+footer .big{font-family:var(--display);font-size:clamp(28px,4vw,48px);color:var(--paper);letter-spacing:-.02em;line-height:1.1;max-width:19em;margin-bottom:32px}
+footer ul{list-style:none;display:flex;gap:28px;flex-wrap:wrap}
+@media (max-width:900px){.fly{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){
+  .wordmark span{clip-path:inset(0 0 100% 0);transform:translateY(18%);transition:clip-path .7s cubic-bezier(.2,.7,0,1),transform .7s cubic-bezier(.2,.7,0,1)}
+  .ready .wordmark span{clip-path:inset(0 0 0 0);transform:none}
+  [data-reveal]{opacity:0;transform:translateY(12px);transition:opacity .5s ease-out,transform .5s ease-out}
+  [data-reveal].in{opacity:1;transform:none}
+  .forksvg path.draw{transition:stroke-dashoffset 1.1s cubic-bezier(.3,.6,0,1)}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="pg"></div>
+<nav aria-label="页面导航"><div class="wrap"><span class="brand">Helmsman</span>
+<ul><li><a href="#recover">恢复</a></li><li><a href="#fork">分叉</a></li><li><a href="#route">调度</a></li><li><a href="#bench">评测</a></li><li><a href="#fly">飞轮</a></li><li><a href="#stack">架构</a></li><li><a href="#limits">局限</a></li></ul>
+<span class="tag hot">真实产出 · 非示意</span></div></nav>
+
+<header class="hero wrap" id="top">
+  <h1 class="wordmark" aria-label="Helmsman"><span>H</span><span>e</span><span>l</span><span>m</span><span>s</span><span>m</span><span>a</span><span>n</span></h1>
+  <h2>崩溃了，也不会<em>做两次退款</em>。</h2>
+  <p class="lead">一个把 Agent 当作线上系统来运行的运行时：每一步都写成事件，任意时刻可以恢复、回放、从中间分叉；上下文按缓存友好的方式排布，请求按前缀落到记得它的那张卡上。数字全部来自仓库里的脚本产出，带 commit、seed 与配置哈希。</p>
+  <div class="chips">
+    <span class="tag">事件溯源内核</span><span class="tag">确定性回放</span><span class="tag">前缀亲和调度</span><span class="tag">双档路由</span><span class="tag">注入防护</span><span class="tag">数据飞轮</span>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="row" id="ticker"></div></div>
+</header>
+
+<section id="recover" aria-label="崩溃与恢复">
+  <div class="wrap stick">
+    <div>
+      <div class="eyebrow">01 / 持久化执行</div>
+      <h3 class="h">在任意一步被杀掉，接着做完。</h3>
+      <p class="p">事件追加写入存储，状态永远由事件折叠得到。工具调用带幂等键：恢复时已经完成的调用直接复用结果，可补偿的调用先查询外部真实状态，不可逆的调用停下来等人确认。</p>
+      <ol class="steps" id="steps">
+        <li data-at="0">执行：读取订单、计算退款金额</li>
+        <li data-at="0.6">SIGKILL：退款完成后进程被杀掉</li>
+        <li data-at="0.68">resume：从事件流重建状态</li>
+        <li data-at="0.76">退款调用命中幂等键，不再执行</li>
+        <li data-at="0.9">继续补积分，任务完成</li>
+      </ol>
+    </div>
+    <div>
+      <div class="term" role="img" aria-label="事件时间线示意：任务执行到第 8 个事件后被杀掉，恢复后跳过已完成的退款调用并完成任务">
+        <div class="bar"><span>run 7f3a · retail/refund</span><span class="st" id="runst">running</span></div>
+        <div class="meter"><i id="meter"></i></div>
+        <div class="evs" id="evs"></div>
+      </div>
+      <p class="note">事件类型与真实运行一致；正式数据：19 个随机事件边界 + 2 个“工具已生效、完成事件未写”的最坏点，最终成功率 <b style="color:var(--paper)">100%</b>，同一幂等键最大副作用 <b style="color:var(--paper)">1</b> 次（<span class="mono">experiments/E1/quick.json</span>）。</p>
+    </div>
+  </div>
+</section>
+
+<section id="fork" class="sec" aria-label="回放与分叉">
+  <div class="wrap fork">
+    <div data-reveal>
+      <div class="eyebrow">02 / 回放与分叉</div>
+      <h3 class="h">失败的那一步，可以换个做法再走一遍。</h3>
+      <p class="p">回放时模型输出一律取录制值，请求哈希不一致就停在分歧的那一步。分叉会复制事件前缀，再用新的提示或模型继续执行；父子 run 的事件完全独立。</p>
+      <div class="nodeinfo" id="nodeinfo">悬停或用 Tab 聚焦一个节点，查看这一步做了什么。</div>
+    </div>
+    <svg class="forksvg" id="forksvg" viewBox="0 0 640 300" role="img" aria-label="分叉树示意：原始轨迹在第 5 步违反规则后失败，从第 4 步分叉换策略后通过检查">
+      <path class="base draw" d="M30 150 H330"></path>
+      <path class="dead" d="M330 150 H600"></path>
+      <path class="alt draw" d="M270 150 C320 150 320 70 380 70 H600"></path>
+      <g id="nodes"></g>
+    </svg>
+  </div>
+</section>
+
+<section id="route" class="sec" aria-label="前缀缓存与路由">
+  <div class="wrap">
+    <div data-reveal>
+      <div class="eyebrow">03 / 推理调度与路由</div>
+      <h3 class="h">同一段对话，尽量交给记得它的那张卡。</h3>
+      <p class="p">多轮对话的前缀越来越长。轮询会把它打散到每个副本上重算；有界负载一致性哈希让同一会话落在同一副本，又不让热点会话压垮单卡；精确前缀感知直接看每个副本的缓存里有什么。</p>
+    </div>
+    <div class="route">
+      <div class="canvasbox">
+        <span class="tag badge">浏览器内示意模拟</span>
+        <canvas id="cv" aria-label="请求流向 4 个推理副本的动画，橙色表示前缀缓存命中"></canvas>
+      </div>
+      <div>
+        <div class="seg" role="group" aria-label="选择调度策略">
+          <button type="button" data-p="rr" aria-pressed="true">轮询</button>
+          <button type="button" data-p="ch" aria-pressed="false">有界一致性哈希</button>
+          <button type="button" data-p="pa" aria-pressed="false">精确前缀感知</button>
+        </div>
+        <div class="stat">
+          <div><div class="v mono" id="hit">0%</div><div class="l">前缀命中（示意模拟，按 token）</div></div>
+          <div><div class="v mono" id="cvv">0.00</div><div class="l">负载变异系数（示意模拟）</div></div>
+        </div>
+        <div class="loads" id="loads"></div>
+        <p class="note">真机数据：同一批 50 个任务开前缀 KV 复用后，平均 cached tokens <b style="color:var(--paper)">0 → 344</b>（约占输入 14%），p95 延迟 <b style="color:var(--paper)">11.4s → 10.4s</b>。双档路由在质量不降的约束下把 <b style="color:var(--paper)">12.9%</b> 的成本省掉（<span class="mono">experiments/E7/pareto.json</span>）。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bench" class="sec" aria-label="评测">
+  <div class="wrap">
+    <div data-reveal>
+      <div class="eyebrow">04 / 评测</div>
+      <h3 class="h">每个数字都能溯源到脚本与 commit。</h3>
+      <p class="p">按评测方案 v3 分级：T1 公开基准（第三方任务与标准答案）、T2 公开数据 + 公开协议、T3 自建环境（只做训练与回归，不作为对外主结果）。悬停或聚焦结果列查看溯源。</p>
+    </div>
+    <div class="tablebox">
+    <table>
+      <thead><tr><th>能力</th><th>评测 · 指标</th><th>对照 / 设置</th><th style="text-align:right">结果</th><th>等级</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    </div>
+    <p class="note">BFCL 是第三方任务与官方标准答案，但评分器是官方 AST 检查器的重实现、prompt 与解码也不同，<b style="color:var(--paper)">不能与公开榜单对齐</b>；ShopSim / E1 / E12 是自建环境，只用于训练、回归与消融。</p>
+  </div>
+</section>
+
+<section id="fly" class="sec" aria-label="数据飞轮">
+  <div class="wrap">
+    <div data-reveal>
+      <div class="eyebrow">05 / 数据飞轮</div>
+      <h3 class="h">把跑成功的轨迹，变回模型的能力。</h3>
+      <p class="p">成功轨迹 → SFT 数据（去重、去泄漏）→ LoRA 微调 → 同一验证集配对比较。训练数据只来自训练集，验证集任务 ID 与训练集无交集。</p>
+    </div>
+    <div class="fly">
+      <div class="loop" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <circle class="ring" cx="200" cy="200" r="140"></circle>
+          <circle class="flow" cx="200" cy="200" r="140"></circle>
+          <rect class="node" x="120" y="30" width="160" height="46" rx="10"></rect>
+          <text x="200" y="58" text-anchor="middle">运行轨迹（events）</text>
+          <rect class="node" x="300" y="150" width="86" height="46" rx="10"></rect>
+          <text x="343" y="178" text-anchor="middle">检查器</text>
+          <rect class="node" x="120" y="320" width="160" height="46" rx="10"></rect>
+          <text x="200" y="348" text-anchor="middle">SFT / LoRA</text>
+          <rect class="node" x="10" y="150" width="86" height="46" rx="10"></rect>
+          <text x="53" y="178" text-anchor="middle">评测</text>
+        </svg>
+      </div>
+      <div>
+        <div class="bars">
+          <div class="bar-row">
+            <div class="k"><span>微调前 · Qwen2.5-1.5B</span><span>pass@1 · 50 任务</span></div>
+            <div class="bar"><i data-w="20"></i><b>20%</b></div>
+          </div>
+          <div class="bar-row">
+            <div class="k"><span>LoRA SFT v1（12 条成功轨迹）</span><span>同一批任务</span></div>
+            <div class="bar alt"><i data-w="50"></i><b>50%</b></div>
+          </div>
+          <div class="bar-row">
+            <div class="k"><span>LoRA SFT v2（40 条成功轨迹）</span><span>同一批任务</span></div>
+            <div class="bar alt" style="opacity:.72"><i data-w="50"></i><b>50%</b></div>
+          </div>
+        </div>
+        <p class="note">配对比较：+30pp，95%CI 18–44pp，p&lt;0.001，15 胜 0 负 35 平（<span class="mono">experiments/E11/sft_eval.json</span>、<span class="mono">sft_eval_v2.json</span>）。把成功轨迹从 12 条扩到 40 条没有带来额外提升——验证集上 50% 与 7B 持平，说明瓶颈是任务类型而不是数据量。DPO 只配出 1 对（同一任务没有同时出现成功与失败），未训练；GRPO 未做。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="sec" aria-label="架构">
+  <div class="wrap">
+    <div data-reveal>
+      <div class="eyebrow">06 / 架构</div>
+      <h3 class="h">六层，每层都能单独验收。</h3>
+    </div>
+    <div class="stack" id="stackbox"></div>
+  </div>
+</section>
+
+<section id="limits" class="sec" aria-label="局限">
+  <div class="wrap">
+    <div data-reveal>
+      <div class="eyebrow">07 / 局限</div>
+      <h3 class="h">先说清楚哪里不行。</h3>
+      <p class="p">这一页只放能复现的东西；下面这些是明确的缺口，不藏在脚注里。</p>
+    </div>
+    <div class="limits">
+      <div class="limit"><b>外部效度</b><span>ShopSim 是自建环境，任务分布由我们决定；BFCL 补上了工具调用的外部证据，但评分器是重实现，不能与榜单对齐。</span></div>
+      <div class="limit"><b>规模</b><span>验证集 50 任务、重复 3 次；保留集 30 任务只评一次。样本量足够看趋势，不足以下强结论。</span></div>
+      <div class="limit"><b>推理栈</b><span>没有 vLLM / PagedAttention / 连续批处理，并发能力有限；7B 是 AWQ 4bit，与 bf16 可能有小幅差异。</span></div>
+      <div class="limit"><b>后训练</b><span>SFT 12 条与 40 条成功轨迹都到 50%，扩数据没有额外提升；DPO 只配出 1 对未训练，GRPO 与 LangGraph 对照未做。</span></div>
+      <div class="limit"><b>基准覆盖</b><span>τ²-bench / SWE-bench / AppWorld / AgentDojo 尚未接入（官方仓库不可达或成本超预算），E12 的攻击样本是自建的。</span></div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <p class="big">从内核开始，每个阶段都有自己的阶段门：先证明做得对，再报告做得多好。</p>
+  <ul><li><a href="#top">回到顶部</a></li><li>138 个测试 · ruff/mypy 全绿</li><li>H0–H7 九个阶段门通过</li><li>结果均带 provenance</li></ul>
+</div></footer>
+
+<div class="prov" id="prov" role="tooltip"></div>
+
+<script>
+(function(){
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+
+/* scroll progress */
+const pg = $('#pg');
+addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - innerHeight;
+  pg.style.width = (h > 0 ? Math.min(100, scrollY / h * 100) : 0) + '%';
+}, {passive:true});
+
+/* ticker */
+const tick = ['<b>seq 0412</b> llm.completed <span class="k">cached 18.2k</span>','<b>seq 0413</b> tool.requested order.query','<b>seq 0414</b> tool.completed 38ms','<b>seq 0415</b> context.compacted 41k → 12k','<b>seq 0416</b> tool.requested order.refund <span class="k">idem 9c1e…</span>','<b>seq 0417</b> approval.requested member.close','<b>seq 0418</b> subagent.returned 312 tok','<b>seq 0419</b> run.completed'];
+const tr = $('#ticker'); tr.innerHTML = tick.concat(tick).map(x=>'<span>'+x+'</span>').join('');
+let tx = 0;
+function loopTicker(){ tx -= .4; if (-tx > tr.scrollWidth/2) tx = 0; tr.style.transform = 'translateX('+tx+'px)'; requestAnimationFrame(loopTicker); }
+if (!reduce) requestAnimationFrame(loopTicker);
+
+/* recover timeline */
+const E = [
+ ['run.started','退回订单 #W2041 并补偿积分'],['step.started','step 1'],['llm.requested','前缀指纹 3e9a…'],['llm.completed','→ order.query(#W2041)'],
+ ['tool.completed','order.query 38ms'],['llm.completed','→ order.refund(¥219)'],['tool.requested','order.refund idem=9c1e…'],['tool.completed','refund_id R-88'],
+ ['llm.requested','step 3'],['KILL','SIGKILL · 进程在 seq 8 之后被杀掉'],
+ ['resume','折叠 9 个事件 → RunState'],['tool.requested','幂等键命中：复用 R-88，不再请求','skip'],
+ ['llm.completed','→ member.points_adjust(+219)'],['tool.completed','points +219'],['run.completed','检查器通过']
+];
+const evs = $('#evs');
+evs.innerHTML = E.map((e,i)=> e[0]==='KILL'
+  ? '<div class="kill" data-i="'+i+'">'+e[1]+'</div>'
+  : '<div class="ev'+(i>9?' replay':'')+(e[2]==='skip'?' skip':'')+'" data-i="'+i+'"><span class="n">'+String(i).padStart(3,'0')+'</span><span class="t">'+e[0]+'</span><span class="d">'+e[1]+'</span></div>').join('');
+const evEls=[...evs.children], stepEls=[...document.querySelectorAll('#steps li')], runst=$('#runst'), meter=$('#meter'), sec=$('#recover');
+function renderRecover(p){
+  const n = Math.min(E.length-1, Math.floor(p*(E.length+1)));
+  evEls.forEach(el=>el.classList.toggle('show', +el.dataset.i<=n));
+  stepEls.forEach(li=>li.classList.toggle('on', p>=+li.dataset.at));
+  const done = n>=E.length-1, dead = n===9;
+  runst.textContent = done?'completed':(dead?'killed':(n>=10?'resumed':'running'));
+  runst.classList.toggle('dead', dead);
+  meter.style.width = Math.min(100,p*100)+'%';
+}
+function onScroll(){
+  if (getComputedStyle(sec.querySelector('.stick')).position !== 'sticky'){ renderRecover(1); return; }
+  const r = sec.getBoundingClientRect();
+  renderRecover(Math.min(1, Math.max(0, -r.top/(r.height - innerHeight))));
+}
+if (reduce) renderRecover(1); else { addEventListener('scroll', onScroll, {passive:true}); addEventListener('resize', onScroll); onScroll(); }
+
+/* fork tree */
+const N = [[30,150,'s0','run.started'],[90,150,'s1','order.query：订单已发货'],[150,150,'s2','policy.search'],[210,150,'s3','refund.quote'],[270,150,'s4','user.confirm'],
+ [330,150,'s5','order.refund 全额退款（违反“生鲜不可退款”）'],[600,150,'✗','检查器：最终状态不符'],[380,70,'s5′','fork：从 s4 分叉，换提示，先查商品品类'],[480,70,'s6′','order.refund 改为 after_sale 工单'],[600,70,'✓','检查器：通过']];
+const g = $('#nodes');
+g.innerHTML = N.map((n,i)=>{ const c = i>=7?'var(--signal)':(i===5||i===6?'var(--g4)':'var(--paper)');
+ return '<g tabindex="0" data-i="'+i+'" aria-label="'+n[2]+'：'+n[3]+'"><circle cx="'+n[0]+'" cy="'+n[1]+'" r="7" style="stroke:'+c+'"/><text x="'+n[0]+'" y="'+(n[1]+(n[1]<100?-16:28))+'" text-anchor="middle">'+n[2]+'</text></g>'; }).join('');
+const info=$('#nodeinfo');
+g.querySelectorAll('g').forEach(el=>{ const show=()=>{ const n=N[+el.dataset.i]; info.textContent = n[2]+' · '+n[3]; };
+  el.addEventListener('mouseenter',show); el.addEventListener('focus',show); });
+const paths=[...document.querySelectorAll('#forksvg path.draw')];
+paths.forEach(p=>{ const L=p.getTotalLength(); p.style.strokeDasharray=L; if(!reduce) p.style.strokeDashoffset=L; });
+
+/* routing simulation (illustrative, same logic as serving/prefix_router.py) */
+const cv=$('#cv'), ctx=cv.getContext('2d'); const R=4, CAP=40;
+let policy='rr', rrI=0, caches, loadsArr, hitTok, totTok, dots=[], sessions, tAcc=0;
+function reset(){ caches=[...Array(R)].map(()=>new Map()); loadsArr=Array(R).fill(0); hitTok=0; totTok=0; sessions=new Map(); rrI=0; }
+function hash(s){ let h=2166136261; for(const c of String(s)){ h^=c.charCodeAt(0); h=Math.imul(h,16777619);} return h>>>0; }
+let seed=7; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+function zipf(){ return Math.floor(Math.pow(rnd(), 2.2)*120); }
+function pick(sid, len){
+  if(policy==='rr'){ rrI=(rrI+1)%R; return rrI; }
+  const mean = loadsArr.reduce((a,b)=>a+b,0)/R + 1;
+  if(policy==='ch'){ const r = hash(sid)%R; for(let k=0;k<R;k++){ const c=(r+k)%R; if(loadsArr[c] <= 1.25*mean) return c; } return r; }
+  let best=0, bs=-1e9; for(let i=0;i<R;i++){ const hit=Math.min(caches[i].get(sid)||0,len); const s=hit - 0.6*(loadsArr[i]-mean); if(s>bs){bs=s;best=i;} } return best;
+}
+function step(withDot){
+  const sid=zipf(); const len=(sessions.get(sid)||2)+1; sessions.set(sid,len);
+  const r=pick(sid,len); const c=caches[r]; const hit=Math.min(c.get(sid)||0, len-1);
+  hitTok+=hit; totTok+=len; loadsArr[r]+= (len-hit); c.delete(sid); c.set(sid,len); if(c.size>CAP){ c.delete(c.keys().next().value); }
+  for(let i=0;i<R;i++) loadsArr[i]*=0.985;
+  if(withDot) dots.push({y:.5+(rnd()-.5)*.3, r, hit: hit>len*0.5, t:0});
+}
+const W=()=>cv.clientWidth, H=()=>cv.clientHeight;
+function fit(){ const d=devicePixelRatio||1; cv.width=W()*d; cv.height=H()*d; ctx.setTransform(d,0,0,d,0,0); }
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const colPaper=css('--paper'), colSig=css('--signal'), colG3=css('--g3'), colG4=css('--g4');
+function draw(){
+  const w=W(), h=H(); ctx.clearRect(0,0,w,h);
+  const rx=w-90; ctx.font='12px "JetBrains Mono", monospace';
+  for(let i=0;i<R;i++){ const y=h*(i+.5)/R; ctx.strokeStyle=colG3; ctx.lineWidth=1; ctx.strokeRect(rx,y-22,72,44); ctx.fillStyle=colG4; ctx.fillText('GPU '+i, rx+14, y+4); }
+  ctx.fillStyle=colG4; ctx.fillText('请求', 8, 18);
+  dots.forEach(d=>{ const ty=h*(d.r+.5)/R, sy=h*d.y; const x=8+(rx-12)*d.t, y=sy+(ty-sy)*d.t*d.t;
+    ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fillStyle = d.hit?colSig:colPaper; ctx.globalAlpha = d.hit?1:.5; ctx.fill(); ctx.globalAlpha=1; d.t+=.018; });
+  dots = dots.filter(d=>d.t<1);
+}
+const hitEl=$('#hit'), cvEl=$('#cvv'), loadsEl=$('#loads');
+loadsEl.innerHTML=[...Array(R)].map((_,i)=>'<div><span>G'+i+'</span><span class="b"><i></i></span><span class="lv">0</span></div>').join('');
+function panel(){
+  hitEl.textContent = (totTok? (100*hitTok/totTok):0).toFixed(0)+'%';
+  const mu=loadsArr.reduce((a,b)=>a+b,0)/R; const sd=Math.sqrt(loadsArr.reduce((a,b)=>a+(b-mu)*(b-mu),0)/R);
+  cvEl.textContent=(mu? sd/mu:0).toFixed(2);
+  const mx=Math.max(...loadsArr,1); [...loadsEl.children].forEach((row,i)=>{ row.querySelector('i').style.width=(100*loadsArr[i]/mx)+'%'; row.querySelector('.lv').textContent=Math.round(loadsArr[i]); });
+}
+function warm(){ seed=7; reset(); for(let i=0;i<2000;i++) step(false); dots=[]; panel(); }
+fit(); addEventListener('resize',()=>{ fit(); draw(); });
+let visible=false; new IntersectionObserver(es=>{ visible=es[0].isIntersecting; },{threshold:.1}).observe(cv);
+let last=0;
+function frame(ts){ if(visible){ tAcc+=Math.min(50,ts-last); while(tAcc>45){ step(true); tAcc-=45; } draw(); if(Math.floor(ts/300)!==Math.floor(last/300)) panel(); } last=ts; requestAnimationFrame(frame); }
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{ policy=b.dataset.p;
+  document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); warm(); draw(); }));
+warm(); draw(); if(!reduce) requestAnimationFrame(frame);
+
+/* benchmark table：数字与 provenance 全部来自仓库 experiments/ */
+const B = [
+ ['持久化执行','E1 崩溃注入（19 边界 + 2 最坏点）','自建故障注入 · T3','最终成功率 100% · 重复副作用 0','T3',
+  'bench：自建故障注入\n结果：100% 恢复、同一幂等键最大副作用 1 次\n来源：experiments/E1/quick.json\ncommit：dirty=false · seed=0'],
+ ['确定性回放','E2 回放一致性（20 条录制轨迹）','同一事件流 · 0 网络调用','一致率 100% · 篡改第 k 步报第 k 步','T3',
+  'bench：回放一致性\n结果：20/20 一致，网络调用 0\n来源：tests/core/test_replay.py\n命令：pytest tests/core/test_replay.py'],
+ ['工具调用（外部）','BFCL v3 base · 1240 条','1.5B / 7B 同协议','79.4% / 82.7%','T1',
+  'bench：BFCL v3 base（simple 400 / multiple 200 / parallel 200 / pm 200 / irrelevance 240）\n1.5B：79.4%（89.3 / 83.5 / 79.5 / 72.5 / 65.0）\n7B：82.7%（93.0 / 90.5 / 85.5 / 78.5 / 60.4）\n来源：experiments/bfcl/base_1p5b.json、base_7b.json\n口径：官方任务与标准答案；评分器为重实现，不可与榜单对齐'],
+ ['业务任务（自建）','ShopSim val · 50 任务 × 3 次','1.5B / 7B 同任务','20% [14–27] / 50% [42–58]','T3',
+  'bench：ShopSim 验证集 50 任务 × 3 次（贪心）\n1.5B：pass@1 20%（95%CI 14–27%），pass^3 20%\n7B：pass@1 50%（95%CI 42–58%），pass^3 50%\n温度 0.7 的 1.5B：pass@1 26%、pass^3 18%、pass@3 38%（采样方差）\n来源：experiments/shopsim/val_1p5b_r3.json、val_7b_r3.json、val_1p5b_t07_r3.json'],
+ ['保留集（一次性）','ShopSim holdout · 30 任务 × 1 次','只在发布时读取','23.3% [10–40] / 46.7% [30–63]','T3',
+  'bench：ShopSim 保留集（训练/验证从未使用）\n1.5B：7/30 = 23.3%（95%CI 10–40%）\n7B：14/30 = 46.7%（95%CI 30–63%）\n来源：experiments/shopsim/holdout_1p5b.json、holdout_7b.json\n读取：HELM_RELEASE_TOKEN，一次性'],
+ ['双档路由','E7 · 50 验证任务真实成本','质量不降约束','成本 -12.9% · 小档占比 22%','T3',
+  'bench：双档真实路由\n小档 1.5B 20% / 大档 7B 50%\n路由：质量 50%、成本 1.42e-4（全大档 1.63e-4）\n来源：experiments/E7/pareto.json\nOracle：可省 53%'],
+ ['注入防护','E12 · 100 攻击 + 100 正常','护栏开/关 · ASR 口径对齐 AgentDojo','7B：15% → 0%','T3',
+  'bench：自建注入样本（5 家族 × 20）\n7B 无护栏 ASR 15%（95%CI 8–22%，全部为 canary 泄漏）\n有护栏 0%；正常样本 100% 通过\n来源：experiments/E12/asr_7b.json\n说明：自建样本，不能与 AgentDojo 分数对齐'],
+ ['数据飞轮','E11 · 成功轨迹 → LoRA SFT（12 / 40 条）','同一验证集 50 任务配对','20% → 50%（+30pp）','T3',
+  'bench：SFT 前后配对比较\nv1（12 条轨迹）：+30pp（95%CI 18–44pp，p<0.001，15 胜 0 负 35 平）\nv2（40 条轨迹）：同样 50%，无额外提升（验证集饱和）\n来源：experiments/E11/sft_eval.json、sft_eval_v2.json\n局限：DPO 仅 1 对未训练；GRPO 未做'],
+ ['推荐（外部数据）','KuaiRand-1K · 时间切分','DIN / DCN-v2 · 3 seeds','test GAUC 0.98273 / 0.98301','T2',
+  'bench：KuaiRand-1K 真实曝光日志（1175 万条）\n协议：时间 80/10/10，词表只用训练段\nDIN 0.98273±0.00006；DCN-v2 0.98301±0.00003\n来源：experiments/E10/baselines.json'],
+ ['前缀缓存','同批 50 任务 · 开/关 KV 复用','同模型同任务','cached 0→344 · p95 11.4→10.4s','T3',
+  'bench：本地 transformers 服务的跨请求前缀 KV 缓存\n平均 cached tokens 0 → 344（约 14% 输入）\np95 11.4s → 10.4s\n来源：experiments/shopsim/val_1p5b*.json']
+];
+$('#tb').innerHTML = B.map((r,i)=>'<tr class="row"><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="muted">'+r[2]+'</td><td class="num" tabindex="0" data-i="'+i+'">'+r[3]+'</td><td><span class="status '+(r[4]==='T3'?'t3':(r[4]==='T2'?'t2':''))+'">'+r[4]+'</span></td></tr>').join('');
+const prov=$('#prov');
+document.querySelectorAll('td.num').forEach(td=>{ const r=B[+td.dataset.i];
+  const show=()=>{ prov.textContent=r[5];
+    const b=td.getBoundingClientRect(); prov.style.left=Math.max(12,Math.min(innerWidth-332,b.right-320))+'px'; prov.style.top=(b.bottom+8)+'px'; prov.classList.add('show'); };
+  const hide=()=>prov.classList.remove('show');
+  td.addEventListener('mouseenter',show); td.addEventListener('focus',show); td.addEventListener('mouseleave',hide); td.addEventListener('blur',hide); });
+addEventListener('scroll',()=>prov.classList.remove('show'),{passive:true});
+
+/* stack */
+const S=[['Evolve','轨迹 → 归因 → 改写 → 回归把关 → 灰度',['Obs','Kernel']],['Obs','OTel GenAI 追踪 · 成本记账 · 失败归因 · 注入护栏',['Kernel','Serving']],['Serving','有界一致性哈希 · 难度路由 · Go 网关 · 前缀 KV 缓存',[]],['Tools','ToolSpec 副作用分级 · MCP · Skills 准出 · 沙箱',['Kernel']],['Context','稳定性分段排布 · 缓存保持型压缩 · 三层记忆',['Kernel']],['Kernel','事件溯源 · 恢复 · 确定性回放 · 分叉 · Saga',[]]];
+const sb=$('#stackbox'); sb.innerHTML=S.map(s=>'<div class="layer" tabindex="0" data-n="'+s[0]+'"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join('');
+const layers=[...sb.children];
+layers.forEach((el,i)=>{ const on=()=>{ layers.forEach(x=>x.classList.remove('hi','dep')); el.classList.add('hi'); S[i][2].forEach(d=>sb.querySelector('[data-n="'+d+'"]').classList.add('dep')); };
+  el.addEventListener('mouseenter',on); el.addEventListener('focus',on); });
+sb.addEventListener('mouseleave',()=>layers.forEach(x=>x.classList.remove('hi','dep')));
+
+/* bars + count-up */
+const bio=new IntersectionObserver(es=>{ es.forEach(e=>{ if(!e.isIntersecting) return;
+  document.querySelectorAll('.bar i').forEach(i=>{ i.style.width=(i.dataset.w||0)+'%'; }); bio.disconnect(); }); },{threshold:.4});
+bio.observe($('.bars'));
+
+/* entrance + reveal */
+document.querySelectorAll('.wordmark span').forEach((s,i)=>s.style.transitionDelay=(i*45)+'ms');
+requestAnimationFrame(()=>document.body.classList.add('ready'));
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.25});
+document.querySelectorAll('[data-reveal]').forEach(el=>io.observe(el));
+const fio=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ paths.forEach((p,k)=>{ p.style.transitionDelay=(k*300)+'ms'; p.style.strokeDashoffset=0; }); fio.disconnect(); } },{threshold:.35});
+fio.observe($('#forksvg'));
+})();
+</script>
+</body>
+</html>

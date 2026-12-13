@@ -1,0 +1,100 @@
+{
+  "pass@1": 0.5,
+  "pass@1_ci95": [
+    0.36,
+    0.64
+  ],
+  "pass^1": 0.5,
+  "n_runs": 50,
+  "n_tasks": 50,
+  "repeat": 1,
+  "by_difficulty": {
+    "1": {
+      "n": 15,
+      "success_rate": 0.6666666666666666
+    },
+    "2": {
+      "n": 20,
+      "success_rate": 0.5
+    },
+    "3": {
+      "n": 15,
+      "success_rate": 0.3333333333333333
+    }
+  },
+  "by_category": {
+    "address": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "cancel": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "close_account": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "create_order": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "fresh_escalate": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "high_value": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "multi_refund": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "points": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "refund": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "shipped_address": {
+      "n": 5,
+      "success_rate": 0.0
+    }
+  },
+  "avg_tokens": 3101.7,
+  "avg_cached_tokens": 1064.5,
+  "avg_cost_usd": 3.49143e-05,
+  "avg_latency_s": 1.2186,
+  "p95_latency_s": 1.74,
+  "avg_steps": 1.56,
+  "total_approvals": 8,
+  "wall_clock_s": 62.2,
+  "status_counts": {
+    "failed": 22,
+    "completed": 28
+  },
+  "config": {
+    "split": "val",
+    "model": "local-1.5b-lora-v2",
+    "base_url": "http://127.0.0.1:19558/v1",
+    "repeat": 1,
+    "max_steps": 16,
+    "limit": 50,
+    "temperature": 0.0,
+    "concurrency": 1,
+    "budget_tokens": 48000,
+    "seed": 0
+  },
+  "provenance": {
+    "git_commit": "0d1a1af46e67b82d493d1e88de12734b7ce043c1",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "67ba98868a3e7443",
+    "created_at": "2026-12-13T15:39:26.151775+00:00",
+    "command": "scripts/run_shopsim_eval.py --split val --limit 50 --repeat 1 --seed 0 --model local-1.5b-lora-v2 --base-url http://127.0.0.1:19558/v1 --concurrency 1 --workdir runs/val_lora_v2 --out experiments/shopsim/val_1p5b_lora_v2.json --raw-log experiments/shopsim/val_1p5b_lora_v2.jsonl",
+    "raw_log": "experiments/shopsim/val_1p5b_lora_v2.jsonl"
+  }
+}

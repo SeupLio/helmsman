@@ -1,0 +1,101 @@
+{
+  "pass@1": 0.395,
+  "pass@1_ci95": [
+    0.325,
+    0.465
+  ],
+  "pass^2": 0.39,
+  "pass@2": 0.4,
+  "n_runs": 200,
+  "n_tasks": 100,
+  "repeat": 2,
+  "by_difficulty": {
+    "1": {
+      "n": 60,
+      "success_rate": 0.3333333333333333
+    },
+    "2": {
+      "n": 80,
+      "success_rate": 0.4875
+    },
+    "3": {
+      "n": 60,
+      "success_rate": 0.3333333333333333
+    }
+  },
+  "by_category": {
+    "address": {
+      "n": 20,
+      "success_rate": 1.0
+    },
+    "cancel": {
+      "n": 20,
+      "success_rate": 0.0
+    },
+    "close_account": {
+      "n": 20,
+      "success_rate": 1.0
+    },
+    "create_order": {
+      "n": 20,
+      "success_rate": 1.0
+    },
+    "fresh_escalate": {
+      "n": 20,
+      "success_rate": 0.0
+    },
+    "high_value": {
+      "n": 20,
+      "success_rate": 0.0
+    },
+    "multi_refund": {
+      "n": 20,
+      "success_rate": 0.0
+    },
+    "points": {
+      "n": 20,
+      "success_rate": 0.0
+    },
+    "refund": {
+      "n": 20,
+      "success_rate": 0.95
+    },
+    "shipped_address": {
+      "n": 20,
+      "success_rate": 0.0
+    }
+  },
+  "avg_tokens": 2764.565,
+  "avg_cached_tokens": 751.575,
+  "avg_cost_usd": 3.3546899999999996e-05,
+  "avg_latency_s": 1.13165,
+  "p95_latency_s": 1.92,
+  "avg_steps": 1.395,
+  "total_approvals": 20,
+  "wall_clock_s": 231.5,
+  "status_counts": {
+    "failed": 17,
+    "completed": 183
+  },
+  "config": {
+    "split": "train",
+    "model": "local-1.5b",
+    "base_url": "http://127.0.0.1:19555/v1",
+    "repeat": 2,
+    "max_steps": 16,
+    "limit": 100,
+    "temperature": 0.7,
+    "concurrency": 1,
+    "budget_tokens": 48000,
+    "seed": 100
+  },
+  "provenance": {
+    "git_commit": "0d1a1af46e67b82d493d1e88de12734b7ce043c1",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "2b785295df520e8b",
+    "created_at": "2026-12-13T15:29:14.785351+00:00",
+    "command": "scripts/run_shopsim_eval.py --split train --limit 100 --repeat 2 --seed 100 --temperature 0.7 --model local-1.5b --base-url http://127.0.0.1:19555/v1 --concurrency 1 --workdir runs/train_v2 --out experiments/shopsim/train_1p5b_t07.json --raw-log experiments/shopsim/train_1p5b_t07.jsonl",
+    "raw_log": "experiments/shopsim/train_1p5b_t07.jsonl"
+  }
+}

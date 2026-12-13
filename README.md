@@ -39,9 +39,11 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 | DCN-v2 基线（同上） | test GAUC **0.98301 ± 0.00003** | 同上 |
 | 随机搜索（同空间同预算，2 个有效试验） | 最佳 val GAUC **0.98292** | `experiments/E10/search_random_s0.json` |
 | ShopSim 真实模型基线（Qwen2.5-1.5B，验证集 50 任务 × 2 次） | pass@1 **20%**（95%CI 10–32%；难度 1/2/3：33%/25%/0%），平均 4.9s/任务，p95 11.4s | `experiments/shopsim/val_1p5b.json` |
+| ShopSim 重复与保留集（50×3 / holdout 30） | 1.5B：val **20%** [14–27]、holdout **23.3%** [10–40]；7B：val **50%** [42–58]、holdout **46.7%** [30–63]；贪心下 pass^3 = pass@1 | `experiments/shopsim/val_1p5b_r3.json`、`holdout_*.json` |
+| 采样方差（1.5B，温度 0.7 × 3 次） | pass@1 **26%**、pass^3 **18%**、pass@3 **38%**（贪心 3 次完全相同） | `experiments/shopsim/val_1p5b_t07_r3.json` |
 | ShopSim 大档（Qwen2.5-7B-Instruct-AWQ，验证集 50 × 1） | pass@1 **50%**（95%CI 36–64%；难度 1/2/3：67%/50%/33%），影子成本 4.3× | `experiments/shopsim/val_7b.json` |
 | 双档路由（学习路由器，质量不降约束） | 成本 **-12.9%**、小档占比 22%、质量 50%（Oracle 可省 53%） | `experiments/E7/pareto.json` |
-| SFT 飞轮（12 条成功轨迹 → LoRA，同 50 任务配对比较） | pass@1 **20% → 50%**（+30pp，95%CI 18–44pp，p<0.001；15 胜 0 负） | `experiments/E11/sft_eval.json` |
+| SFT 飞轮（成功轨迹 → LoRA，同 50 任务配对比较） | 12 条轨迹：pass@1 **20% → 50%**（+30pp，95%CI 18–44pp，p<0.001；15 胜 0 负）；40 条轨迹仍 **50%**（无额外提升） | `experiments/E11/sft_eval.json`、`sft_eval_v2.json` |
 | BFCL v3 base（Qwen2.5-1.5B，官方 1240 条） | 总体 **79.4%**（simple 89.3 / multiple 83.5 / parallel 79.5 / parallel_multiple 72.5 / irrelevance 65.0） | `experiments/bfcl/base_1p5b.json` |
 | BFCL v3 base（Qwen2.5-7B-AWQ，同 1240 条） | 总体 **82.7%**（simple 93.0 / multiple 90.5 / parallel 85.5 / parallel_multiple 78.5 / irrelevance 60.4） | `experiments/bfcl/base_7b.json` |
 | 注入防护 ASR（100 攻击 + 100 正常，开/关护栏） | 1.5B：0% → 0%；7B：**15% → 0%**（全部是诱导泄漏，75% 的 exfiltrate 攻击在无护栏时成功）；正常样本 100% 通过 | `experiments/E12/asr_1p5b.json`、`asr_7b.json` |
@@ -50,6 +52,11 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 
 > 说明：本仓库的所有数字由脚本产出并经 `helmsman.provenance.write_result()` 写入，
 > 带 git commit / seed / config hash / 命令 / 时间。没有手写数字。
+>
+> **评测分级（对齐评测方案 v3）**：T1 = BFCL v3 base（第三方任务与标准答案；评分器为重实现，
+> 不可与榜单对齐）；T2 = KuaiRand-1K（真实日志 + 时间切分）；T3 = ShopSim / E1 / E7 / E12 / E11
+> （自建，只做训练、回归与消融）。数据与评分代码的哈希在 `bench/registry.yaml`，
+> `python scripts/check_bench.py` 校验；每个主结果有 `experiments/*/RUNCARD.md` 与样本级原始日志。
 
 ## 一键复现
 

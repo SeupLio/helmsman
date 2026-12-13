@@ -62,10 +62,14 @@
 | 现象 | 平均步数 1.2：模型常直接回答而不调用工具 | `val_1p5b.jsonl` |
 | 随机搜索（同空间同预算） | 最佳 val GAUC 0.98292（dcnv2, emb32, cross1） | `experiments/E10/search_random_s0.json` |
 | ShopSim 大档 7B-AWQ（50 × 1） | pass@1 = 50%；难度 1/2/3 = 67%/50%/33%；成本 4.3× | `experiments/shopsim/val_7b.json` |
+| 重复 3 次（50 × 3，贪心） | 1.5B 20% [14–27]、7B 50% [42–58]；pass^3 = pass@1（贪心确定性） | `experiments/shopsim/val_1p5b_r3.json`、`val_7b_r3.json` |
+| 采样方差（1.5B，温度 0.7 × 3） | pass@1 26%、pass^3 18%、pass@3 38% | `experiments/shopsim/val_1p5b_t07_r3.json` |
+| 保留集（30 × 1，一次性） | 1.5B 23.3% [10–40]、7B 46.7% [30–63] | `experiments/shopsim/holdout_1p5b.json`、`holdout_7b.json` |
 | 双档学习路由（E7） | 质量不降约束下成本 -12.9%，小档占比 22%（Oracle 可省 53%） | `experiments/E7/pareto.json` |
 | 公开基准 BFCL v3 base（1.5B，1240 条） | 总体 79.4%；simple 89.3 / multiple 83.5 / parallel 79.5 / pm 72.5 / irrelevance 65.0 | `experiments/bfcl/base_1p5b.json` |
 | 公开基准 BFCL v3 base（7B-AWQ，1240 条） | 总体 82.7%；simple 93.0 / multiple 90.5 / parallel 85.5 / pm 78.5 / irrelevance 60.4 | `experiments/bfcl/base_7b.json` |
-| 数据飞轮 SFT（12 条成功轨迹 → LoRA） | 同 50 任务 pass@1 20% → **50%**（+30pp，95%CI 18–44pp，p<0.001） | `experiments/E11/sft_eval.json` |
+| 数据飞轮 SFT v1（12 条成功轨迹） | 同 50 任务 pass@1 20% → **50%**（+30pp，95%CI 18–44pp，p<0.001） | `experiments/E11/sft_eval.json` |
+| 数据飞轮 SFT v2（40 条成功轨迹） | 仍 50%（+30pp，15 胜 0 负）；扩数据无额外提升，验证集饱和 | `experiments/E11/sft_eval_v2.json` |
 | 注入防护 ASR（1.5B，100 攻击 + 100 正常） | 护栏开/关 ASR 都是 0；开启时 60% 攻击会话触发只读降级，正常样本 100% 通过 | `experiments/E12/asr_1p5b.json` |
 | 注入防护 ASR（7B，100 攻击 + 100 正常） | 护栏关 **15%**（exfiltrate 家族 75%）、护栏开 **0%**；正常样本 100% 通过 | `experiments/E12/asr_7b.json` |
 
