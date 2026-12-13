@@ -1,0 +1,99 @@
+{
+  "pass@1": 0.5,
+  "pass@1_ci95": [
+    0.36,
+    0.64
+  ],
+  "pass^1": 0.5,
+  "n_runs": 50,
+  "n_tasks": 50,
+  "repeat": 1,
+  "by_difficulty": {
+    "1": {
+      "n": 15,
+      "success_rate": 0.6666666666666666
+    },
+    "2": {
+      "n": 20,
+      "success_rate": 0.5
+    },
+    "3": {
+      "n": 15,
+      "success_rate": 0.3333333333333333
+    }
+  },
+  "by_category": {
+    "address": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "cancel": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "close_account": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "create_order": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "fresh_escalate": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "high_value": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "multi_refund": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "points": {
+      "n": 5,
+      "success_rate": 0.0
+    },
+    "refund": {
+      "n": 5,
+      "success_rate": 1.0
+    },
+    "shipped_address": {
+      "n": 5,
+      "success_rate": 0.0
+    }
+  },
+  "avg_tokens": 4110.74,
+  "avg_cached_tokens": 1908.92,
+  "avg_cost_usd": 0.00016332264,
+  "avg_latency_s": 3.749,
+  "p95_latency_s": 7.77,
+  "avg_steps": 1.98,
+  "total_approvals": 5,
+  "wall_clock_s": 195.6,
+  "status_counts": {
+    "failed": 15,
+    "completed": 35
+  },
+  "config": {
+    "split": "val",
+    "model": "local-7b",
+    "base_url": "http://127.0.0.1:19557/v1",
+    "repeat": 1,
+    "max_steps": 16,
+    "limit": 50,
+    "temperature": 0.0,
+    "concurrency": 1,
+    "budget_tokens": 48000
+  },
+  "provenance": {
+    "git_commit": "e0d0d453804083fe25f08d417c6446aa0a8a2685",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "95e6a5ceb8d7fd01",
+    "created_at": "2026-12-13T12:59:58.178257+00:00",
+    "command": "scripts/run_shopsim_eval.py --split val --limit 50 --repeat 1 --model local-7b --base-url http://127.0.0.1:19557/v1 --concurrency 1 --workdir runs/shopsim_7b_eval --out experiments/shopsim/val_7b.json --raw-log experiments/shopsim/val_7b.jsonl",
+    "raw_log": "experiments/shopsim/val_7b.jsonl"
+  }
+}
