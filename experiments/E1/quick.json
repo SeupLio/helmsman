@@ -1,0 +1,249 @@
+{
+  "final_success_rate": 1.0,
+  "max_side_effects_per_key": 1,
+  "duplicate_effects": 0,
+  "boundaries": 19,
+  "recovered": 19,
+  "in_tool_crash_success": 0.5,
+  "results": [
+    {
+      "seq": 1,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 571.2,
+      "resume_rc": 0
+    },
+    {
+      "seq": 2,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 568.7,
+      "resume_rc": 0
+    },
+    {
+      "seq": 3,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 559.4,
+      "resume_rc": 0
+    },
+    {
+      "seq": 4,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 565.0,
+      "resume_rc": 0
+    },
+    {
+      "seq": 5,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 558.5,
+      "resume_rc": 0
+    },
+    {
+      "seq": 6,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 557.0,
+      "resume_rc": 0
+    },
+    {
+      "seq": 7,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 565.0,
+      "resume_rc": 0
+    },
+    {
+      "seq": 8,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 555.9,
+      "resume_rc": 0
+    },
+    {
+      "seq": 9,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 555.1,
+      "resume_rc": 0
+    },
+    {
+      "seq": 10,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 560.3,
+      "resume_rc": 0
+    },
+    {
+      "seq": 11,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 556.9,
+      "resume_rc": 0
+    },
+    {
+      "seq": 12,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 560.2,
+      "resume_rc": 0
+    },
+    {
+      "seq": 13,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 559.0,
+      "resume_rc": 0
+    },
+    {
+      "seq": 14,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 546.5,
+      "resume_rc": 0
+    },
+    {
+      "seq": 15,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 540.7,
+      "resume_rc": 0
+    },
+    {
+      "seq": 16,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 567.0,
+      "resume_rc": 0
+    },
+    {
+      "seq": 17,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 563.4,
+      "resume_rc": 0
+    },
+    {
+      "seq": 18,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 3,
+      "max_effects_per_key": 1,
+      "resume_ms": 576.9,
+      "resume_rc": 0
+    },
+    {
+      "seq": 19,
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "effects": 2,
+      "max_effects_per_key": 1,
+      "resume_ms": 550.3,
+      "resume_rc": 0
+    }
+  ],
+  "in_tool_results": [
+    {
+      "tool": "idem_write",
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "max_effects_per_key": 1,
+      "effects": 2
+    },
+    {
+      "tool": "reserve_stock",
+      "killed": false
+    }
+  ],
+  "total_events_baseline": 20,
+  "sampled_boundaries": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "config": {
+    "boundaries": 20,
+    "seed": 0,
+    "scenario": "read+idem_write+compensable"
+  },
+  "provenance": {
+    "git_commit": "682121bfac07379adcb1ac69a9442069604920a0",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "e316504a3ecfe156",
+    "created_at": "2026-12-13T09:52:46.478394+00:00",
+    "command": "scripts/crash_inject.py --boundaries 20 --seed 0 --out experiments/E1/quick.json"
+  }
+}

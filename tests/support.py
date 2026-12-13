@@ -101,7 +101,7 @@ def make_tools(ledger: EffectLedger, crash_after_effect: str | None = None,
         if fail_on == "compensable" or os.environ.get("HELM_FAIL_TOOL") == "compensable":
             return ToolResult(ok=False, error="inventory service 500", error_kind="5xx")
         first = ledger.apply_once(ctx.idem_key, 1)
-        maybe_crash("compensable")
+        maybe_crash("reserve_stock")
         return ToolResult(ok=True, content={"applied": True, "first": first}, compensation_token={"key": ctx.idem_key})
 
     async def compensate_compensable(result: ToolResult, ctx: ToolContext) -> None:
