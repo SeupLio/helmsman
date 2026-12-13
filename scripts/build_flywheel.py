@@ -10,8 +10,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from helmsman.envs.shopsim.tasks import load_tasks  # noqa: E402
-from helmsman.flywheel.build_data import build_from_eval_dir, leakage_check  # noqa: E402
 from helmsman.envs.shopsim.tools import POLICY_PATH  # noqa: E402
+from helmsman.flywheel.build_data import build_from_eval_dir, leakage_check  # noqa: E402
 
 
 def main() -> None:

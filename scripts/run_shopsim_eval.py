@@ -27,7 +27,7 @@ from helmsman.core.state import fold  # noqa: E402
 from helmsman.core.store import SQLiteEventStore  # noqa: E402
 from helmsman.envs.shopsim.env import ShopSimEnv, Task  # noqa: E402
 from helmsman.envs.shopsim.tasks import load_tasks  # noqa: E402
-from helmsman.eval.stats import bootstrap_ci, pass_at_k, pass_power_k, rate_ci  # noqa: E402
+from helmsman.eval.stats import pass_at_k, pass_power_k, rate_ci  # noqa: E402
 from helmsman.llm.gateway import OpenAICompatClient  # noqa: E402
 from helmsman.provenance import write_result  # noqa: E402
 

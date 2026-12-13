@@ -54,7 +54,6 @@ def build_arrays(df: Any, item_map: dict[int, int], user_map: dict[int, int],
     items = df["video_id"].to_numpy()
     hist: dict[int, list[int]] = {}
     last_user = None
-    buf: list[int] = []
     uid_arr = np.zeros(n, dtype=np.int64)
     for i in range(n):
         u = users[i]

@@ -8,11 +8,10 @@
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import pathlib
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -70,7 +69,7 @@ def build_from_eval_dir(eval_dir: str | pathlib.Path, results_jsonl: str | pathl
     rows = [json.loads(line) for line in pathlib.Path(results_jsonl).read_text(encoding="utf-8").splitlines()
             if line.strip()]
     by_run = {r["run_id"]: r for r in rows}
-    dbs = {p.stem.split("_")[0]: p for p in eval_dir.glob("*.db")}   # 文件名以 task_id 开头
+    {p.stem.split("_")[0]: p for p in eval_dir.glob("*.db")}   # 文件名以 task_id 开头
     samples: list[Sample] = []
     for db in eval_dir.glob("*.db"):
         task_id = db.stem.split("_")[0] + "_" + db.stem.split("_")[1]

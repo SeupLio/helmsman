@@ -61,7 +61,7 @@ def main() -> None:
     metrics["ci95"] = list(rate_ci(succ, n))
     metrics["wall_clock_s"] = round(time.perf_counter() - t0, 1)
     for v in metrics["by_category"].values():
-        v["ci95"] = list(rate_ci(int(round(v["accuracy"] * v["n"])), v["n"]))
+        v["ci95"] = list(rate_ci(round(v["accuracy"] * v["n"]), v["n"]))
 
     raw = pathlib.Path(a.raw_log)
     raw.parent.mkdir(parents=True, exist_ok=True)

@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import json
-import math
-import pathlib
 import random
 from typing import Any
 
@@ -104,7 +102,7 @@ def parse_agent_output(text: str) -> dict[str, Any] | None:
         data = json.loads(text)
         params = data.get("params") or data
         return validate(params)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 

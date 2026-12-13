@@ -116,7 +116,7 @@ def ci_check_skill(path: pathlib.Path, max_tokens: int = 3000, min_cases: int = 
     details: dict[str, Any] = {}
     try:
         skill = parse_skill(path)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         return {"ok": False, "reasons": [f"schema 检查失败：{e}"], "details": details}
     details["name"] = skill.name
     details["version"] = skill.version

@@ -16,14 +16,12 @@ import uuid
 
 import pytest
 
-from helmsman.context.assembler import ContextAssembler
 from helmsman.core.events import Event, EventType, make_idem_key
 from helmsman.core.kernel import KernelCrash
 from helmsman.core.state import fold
 from helmsman.core.store import SQLiteEventStore
-from helmsman.llm.gateway import LLMResponse, ScriptedLLM, ToolCallOut
-from helmsman.tools.registry import ToolRegistry
-from tests.support import STANDARD_CALLS, EffectLedger, build_kernel, make_tools, new_store, scripted
+from helmsman.llm.gateway import LLMResponse, ToolCallOut
+from tests.support import STANDARD_CALLS, EffectLedger, build_kernel, new_store, scripted
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 

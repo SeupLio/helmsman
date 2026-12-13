@@ -172,7 +172,7 @@ async def llm_judge(judge_client: Any, model: str, events: list[Event],
                            first_error_step=data.get("first_error_step"),
                            confidence=float(data.get("confidence", 0.5)),
                            evidence=[str(data.get("reason", ""))], judge=f"llm:{model}")
-    except Exception:  # noqa: BLE001
+    except Exception:
         return attribute(events, failed_checks)
 
 

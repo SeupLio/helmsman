@@ -80,7 +80,7 @@ class Engine:
         try:
             return self.tokenizer.apply_chat_template(messages, tools=tools or None,
                                                       tokenize=False, add_generation_prompt=True)
-        except Exception:  # noqa: BLE001
+        except Exception:
             # 模型模板不支持 tools 时退化为纯文本（工具调用仍可被 RE 解析）
             text = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in messages)
             if tools:
@@ -107,11 +107,11 @@ class Engine:
             lcp = min(lcp, len(ids) - 1)
             try:
                 past = past.crop(lcp)
-            except Exception:  # noqa: BLE001  # 旧版 cache 不支持 crop 时放弃命中
+            except Exception:  # 旧版 cache 不支持 crop 时放弃命中
                 past, lcp = None, 0
         feed = ids[lcp:] if past is not None else ids
         input_ids = torch.tensor([feed], dtype=torch.long, device=self.model.device)
-        max_new = int((body.get("max_tokens") or 256))
+        max_new = int(body.get("max_tokens") or 256)
         ttft = None
         out_ids: list[int] = []
         cur_past = past

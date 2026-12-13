@@ -11,10 +11,8 @@ from __future__ import annotations
 import asyncio
 import random
 
-import pytest
-
 from helmsman.envs.shopsim.checker import evaluate
-from helmsman.envs.shopsim.env import ShopSimEnv, Task
+from helmsman.envs.shopsim.env import ShopSimEnv
 from helmsman.envs.shopsim.tasks import load_tasks
 from helmsman.tools.spec import SideEffect, ToolContext
 
