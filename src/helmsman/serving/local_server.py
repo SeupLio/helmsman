@@ -46,7 +46,8 @@ class PrefixCache:
             if n < 16 or n > len(ids):
                 continue
             if ids[:n] == tokens and n > best_len:
-                best_len, best_cache = n, cache
+                # 必须留给模型至少 1 个输入 token
+                best_len, best_cache = min(n, len(ids) - 1), cache
         if best_cache is not None:
             self.hits += 1
             self.cached_tokens += best_len
@@ -100,9 +101,16 @@ class Engine:
         prompt = self._prompt(body)
         ids = self.tokenizer(prompt, return_tensors="pt").input_ids[0].tolist()
         lcp, cached = self.cache.lookup(ids)
-        past = cached if cached is not None else None
+        past = cached
+        if past is not None:
+            # 至少留 1 个 token 作为输入：完全命中的话把 KV 裁到 len-1
+            lcp = min(lcp, len(ids) - 1)
+            try:
+                past = past.crop(lcp)
+            except Exception:  # noqa: BLE001  # 旧版 cache 不支持 crop 时放弃命中
+                past, lcp = None, 0
         feed = ids[lcp:] if past is not None else ids
-        input_ids = torch.tensor([feed], device=self.model.device)
+        input_ids = torch.tensor([feed], dtype=torch.long, device=self.model.device)
         max_new = int((body.get("max_tokens") or 256))
         ttft = None
         out_ids: list[int] = []
@@ -113,7 +121,12 @@ class Engine:
             cur_past = o.past_key_values
             if step == 0:
                 # 只缓存“提示词前缀”的 KV：后续请求只要前缀相同就能命中
-                self.cache.put(ids, cur_past)
+                cache_obj = cur_past
+                if not hasattr(cache_obj, "crop"):     # 旧版 transformers 返回 tuple
+                    from transformers.cache_utils import DynamicCache
+
+                    cache_obj = DynamicCache.from_legacy_cache(cache_obj)
+                self.cache.put(ids, cache_obj)
             out_ids.append(nxt)
             if ttft is None:
                 ttft = (time.perf_counter() - t0) * 1000

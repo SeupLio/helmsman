@@ -1,0 +1,44 @@
+# 公开基准：BFCL v3（Berkeley Function Calling Leaderboard）
+
+这里放的是**第三方基准**的结果：任务与标准答案都来自官方数据集，不是我们自建的。
+
+## 数据来源
+
+- HF 数据集：`gorilla-llm/Berkeley-Function-Calling-Leaderboard`（Apache-2.0）
+- 本地路径：`/mnt/data_disk_2/lipeishuo/data/bfcl`（不进 git，用脚本拉）
+- 拉取：`HF_ENDPOINT=https://hf-mirror.com python scripts/fetch_bfcl.py --out data/bfcl`
+- 覆盖 base 五类：`simple`(400) / `multiple`(200) / `parallel`(200) /
+  `parallel_multiple`(200) / `irrelevance`(240)，共 1240 条。
+
+## 评测协议
+
+- 把 BFCL 的函数文档转成 OpenAI tools schema（`dict → object`、`float → number` 等），
+  用模型自己的 chat template 注入工具定义；
+- 请求本地 OpenAI 兼容端点（`src/helmsman/serving/local_server.py`），贪心解码、`temperature=0`；
+- 打分用官方 `possible_answer/` 做 AST 匹配：
+  - 调用数量、函数名、参数名与参数值都要对上；
+  - 字符串严格相等（去首尾空白）、数值容差 `1e-4`、列表按多重集匹配、允许省略 `""` 标记的可选参数；
+  - `irrelevance`：只要产生任何 tool_call 即判失败。
+- 每个样本的原始输出（工具名、参数、token、延迟）写在同名 `.jsonl`（不进 git，可复现）。
+
+## 重要口径（不要误读）
+
+1. 这是**官方 AST checker 的重实现子集**，不是官方代码；`multi_turn_*`、`live_*`、`exec_*`
+   与可执行评测都**没有**覆盖。
+2. 官方榜单使用自己的 prompt 模板与推理配置，本目录分数**不能**与官方榜单直接对齐；
+   它只回答两个问题：同一模型在我们这套运行时下工具调用能力如何、改动前后是否退化。
+3. 模型是本地的 Qwen2.5-1.5B / 7B，不是榜单上的 API 模型。
+
+## 结果
+
+| 文件 | 模型 | 说明 |
+|---|---|---|
+| `base_1p5b.json` | Qwen2.5-1.5B-Instruct | 五类全量 1240 条 |
+| `base_7b.json` | Qwen2.5-7B-Instruct | 五类全量 1240 条 |
+
+命令：
+
+```bash
+python scripts/run_bfcl.py --model local-1.5b --base-url http://127.0.0.1:19555/v1 \
+    --out experiments/bfcl/base_1p5b.json --raw-log experiments/bfcl/base_1p5b.jsonl
+```
