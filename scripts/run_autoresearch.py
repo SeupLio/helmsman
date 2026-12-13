@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import random
 import sys
@@ -15,15 +16,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from helmsman.apps.autoresearch.harness import ExperimentHarness  # noqa: E402
-from helmsman.apps.autoresearch.search import (  # noqa: E402
-    best_so_far,
-    build_agent_prompt,
-    parse_agent_output,
-    sample_random,
-    to_yaml,
-    validate,
-)
-from helmsman.llm.gateway import LLMRequest, OpenAICompatClient  # noqa: E402
+from helmsman.apps.autoresearch.search import (best_so_far, build_agent_prompt, parse_agent_output,  # noqa: E402
+                                               sample_random, to_yaml, validate)
+from helmsman.llm.gateway import OpenAICompatClient, LLMRequest  # noqa: E402
 from helmsman.provenance import write_result  # noqa: E402
 
 CARDS_DIR = ROOT / "src" / "helmsman" / "apps" / "autoresearch" / "cards"
@@ -71,7 +66,7 @@ def run_method(method: str, args: argparse.Namespace) -> dict:
         else:
             import optuna
 
-            def objective(trial_obj: optuna.Trial) -> float:
+            def objective(trial_obj: "optuna.Trial") -> float:
                 from helmsman.apps.autoresearch.search import SPACE
 
                 p = {}

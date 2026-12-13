@@ -68,7 +68,7 @@ def test_leakage_check_detects_bad_vocab() -> None:
 def test_harness_rejects_non_whitelisted_patch(tmp_path: pathlib.Path) -> None:
     h = ExperimentHarness("/tmp/none.npz", budget_gpu_minutes=1, workdir=tmp_path / "w",
                           lineage_path=tmp_path / "l.jsonl")
-    sb = h._sandbox("x")
+    sb = h._sandbox("x")  # noqa: SLF001
     with pytest.raises(RejectedPatch):
         h.apply_patch(sb, {"src/helmsman/core/kernel.py": "# hack"})
 
@@ -76,7 +76,7 @@ def test_harness_rejects_non_whitelisted_patch(tmp_path: pathlib.Path) -> None:
 def test_harness_allows_config_patch(tmp_path: pathlib.Path) -> None:
     h = ExperimentHarness("/tmp/none.npz", budget_gpu_minutes=1, workdir=tmp_path / "w",
                           lineage_path=tmp_path / "l.jsonl")
-    sb = h._sandbox("x")
+    sb = h._sandbox("x")  # noqa: SLF001
     diff = h.apply_patch(sb, {"configs/recsys/din.yaml": "model:\n  model_type: din\n"})
     assert "model_type" in diff
 

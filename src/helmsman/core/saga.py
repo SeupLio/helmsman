@@ -5,9 +5,8 @@
 """
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 
 @dataclass
@@ -42,7 +41,7 @@ class CompensationStack:
             called.append(item.tool_name)
             try:
                 await fn(item)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
                 # 补偿失败不应阻断其余补偿；调用方通过返回值与事件记录发现
                 pass
         return called

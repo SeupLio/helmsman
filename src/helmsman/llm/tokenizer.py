@@ -17,7 +17,7 @@ def _tokenizer() -> Any | None:
         from transformers import AutoTokenizer
 
         return AutoTokenizer.from_pretrained(path, trust_remote_code=True)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 

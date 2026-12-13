@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pathlib
 
-from helmsman.skills.registry import SkillRegistry, build_known_tools, ci_check_skill, parse_skill
+from helmsman.skills.registry import (SkillRegistry, build_known_tools, ci_check_skill,
+                                      parse_skill)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 GOOD = ROOT / "examples" / "skills" / "refund_policy"

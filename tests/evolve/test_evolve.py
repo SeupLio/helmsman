@@ -14,7 +14,7 @@ import random
 
 from helmsman.evolve.gate import promote_gate, regression_set
 from helmsman.evolve.rollout import CanaryController
-from helmsman.evolve.splits import HoldoutViolation, ReleaseRunner, split_ids
+from helmsman.evolve.splits import ReleaseRunner, HoldoutViolation, split_ids
 
 
 def _outcomes(n: int, p: float, seed: int) -> list[float]:

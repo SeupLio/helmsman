@@ -189,7 +189,7 @@ class Kernel:
                 args = json.loads(raw) if isinstance(raw, str) else dict(raw)
                 if not isinstance(args, dict):
                     raise ValueError("arguments must be an object")
-            except Exception:
+            except Exception:  # noqa: BLE001
                 args = {"__raw__": raw}
                 key = make_idem_key(run_id, step, i, name, args)
                 if key not in state.failed_tool_calls:
@@ -264,9 +264,9 @@ class Kernel:
         for attempt in range(1, policy.max_attempts + 1):
             try:
                 result = await asyncio.wait_for(tool(args, ctx), tool.spec.timeout_s)
-            except TimeoutError:
+            except asyncio.TimeoutError:
                 result = ToolResult(ok=False, error="timeout", error_kind="timeout")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 result = ToolResult(ok=False, error=f"{type(e).__name__}: {e}", error_kind="exception")
             if result.ok or result.error_kind not in policy.retry_on or attempt == policy.max_attempts:
                 return result

@@ -90,6 +90,7 @@ class GuardedRegistry:
         return getattr(self.registry, item)
 
     async def execute(self, name: str, args: dict[str, Any], ctx: Any) -> Any:
+        from ..tools.spec import ToolResult
 
         tool = self.registry.get(name)
         result = await tool(args, ctx)

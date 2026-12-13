@@ -11,7 +11,8 @@ import random
 import numpy as np
 
 from helmsman.routing.bandit import simulate, simulate_fixed_threshold
-from helmsman.routing.difficulty import build_features, pareto_sweep, select_operating_point, train_router
+from helmsman.routing.difficulty import (build_features, pareto_sweep, select_operating_point,
+                                         train_router)
 from helmsman.serving.prefix_router import BoundedLoadRing, parse_metric, prefix_key
 
 

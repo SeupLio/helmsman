@@ -53,4 +53,4 @@ def gauc(y_true: np.ndarray, y_score: np.ndarray, user_ids: np.ndarray) -> float
 def evaluate_all(y_true: np.ndarray, y_prob: np.ndarray, user_ids: np.ndarray) -> dict[str, float]:
     return {"auc": auc(y_true, y_prob), "logloss": logloss(y_true, y_prob),
             "gauc": gauc(y_true, y_prob, user_ids),
-            "ctr_pred": float(np.mean(y_prob)), "ctr_true": float(np.mean(y_true)), "n": len(y_true)}
+            "ctr_pred": float(np.mean(y_prob)), "ctr_true": float(np.mean(y_true)), "n": int(len(y_true))}

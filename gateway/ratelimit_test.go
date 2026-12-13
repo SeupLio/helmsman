@@ -50,12 +50,12 @@ func TestKeyedLimiterIsolation(t *testing.T) {
 }
 
 func TestLimiterAccuracyWithin5Percent(t *testing.T) {
-	// 速率精度：20 rps、burst=1，模拟 1 秒（200 × 5ms），有效放行速率应≈20/s（误差 <= 5%）
+	// 速率精度：20 rps、burst=1，模拟 10 秒（2000 × 5ms），有效放行速率应≈20/s（误差 <= 5%）
 	l := NewKeyedLimiter(20, 1)
 	start := time.Now()
 	now := start
 	count := 0
-	for i := 0; i < 200; i++ {
+	for i := 0; i < 2000; i++ {
 		now = now.Add(5 * time.Millisecond)
 		l.now = func() time.Time { return now }
 		if l.Allow("k") {

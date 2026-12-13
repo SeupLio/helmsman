@@ -27,7 +27,7 @@ func (b *TokenBucket) refill(now time.Time) {
 
 func (b *TokenBucket) Allow(now time.Time) bool {
 	b.refill(now)
-	if b.tokens >= 1 {
+	if b.tokens >= 1-1e-9 {
 		b.tokens -= 1
 		return true
 	}
