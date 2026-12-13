@@ -76,7 +76,7 @@ class ExperimentHarness:
         self.used_minutes = 0.0
         self.n_experiments = 0
         self.n_smoke_failed = 0
-        self.data_hash = self._hash_file(data_path)[:16]
+        self.data_hash = self._hash_file(data_path)[:16] if pathlib.Path(data_path).exists() else "missing"
 
     @staticmethod
     def _hash_file(path: str | pathlib.Path) -> str:
