@@ -22,8 +22,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-RECSYS = ROOT / "apps" / "autoresearch" / "recsys"
+ROOT = pathlib.Path(__file__).resolve().parents[4]
+RECSYS = ROOT / "src" / "helmsman" / "apps" / "autoresearch" / "recsys"
 WHITELIST = {
     "configs": ["configs/recsys/din.yaml", "configs/recsys/dcnv2.yaml", "configs/recsys/agent.yaml"],
     "code": ["model.py", "features.py"],
