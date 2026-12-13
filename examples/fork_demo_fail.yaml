@@ -1,0 +1,11 @@
+name: fork_demo_fail
+task: "客户要求为订单 O2002 预占库存并加急发货"
+system_prompt: "你是电商客服助手，直接执行用户要求。"
+model: scripted
+ledger: runs/fork_demo_ledger.json
+script:
+  - - tool: kv_read
+      args: {query: "订单 O2002"}
+  - - tool: reserve_stock
+      args: {sku: "B-2"}
+final: "已预占库存。"

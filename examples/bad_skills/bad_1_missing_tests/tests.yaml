@@ -1,0 +1,5 @@
+cases:
+  - name: only_case
+    task: 取消订单
+    reference_calls:
+      - {tool: order.query, args: {order_id: O1}}

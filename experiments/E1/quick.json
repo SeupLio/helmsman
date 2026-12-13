@@ -4,7 +4,7 @@
   "duplicate_effects": 0,
   "boundaries": 19,
   "recovered": 19,
-  "in_tool_crash_success": 0.5,
+  "in_tool_crash_success": 1.0,
   "results": [
     {
       "seq": 1,
@@ -13,7 +13,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 571.2,
+      "resume_ms": 578.3,
       "resume_rc": 0
     },
     {
@@ -23,7 +23,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 568.7,
+      "resume_ms": 582.1,
       "resume_rc": 0
     },
     {
@@ -33,7 +33,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 559.4,
+      "resume_ms": 562.1,
       "resume_rc": 0
     },
     {
@@ -43,7 +43,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 565.0,
+      "resume_ms": 544.9,
       "resume_rc": 0
     },
     {
@@ -53,7 +53,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 558.5,
+      "resume_ms": 561.8,
       "resume_rc": 0
     },
     {
@@ -63,7 +63,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 557.0,
+      "resume_ms": 571.7,
       "resume_rc": 0
     },
     {
@@ -73,7 +73,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 565.0,
+      "resume_ms": 552.7,
       "resume_rc": 0
     },
     {
@@ -83,7 +83,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 555.9,
+      "resume_ms": 551.0,
       "resume_rc": 0
     },
     {
@@ -93,7 +93,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 555.1,
+      "resume_ms": 559.5,
       "resume_rc": 0
     },
     {
@@ -103,7 +103,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 560.3,
+      "resume_ms": 551.1,
       "resume_rc": 0
     },
     {
@@ -113,7 +113,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 556.9,
+      "resume_ms": 555.2,
       "resume_rc": 0
     },
     {
@@ -123,7 +123,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 560.2,
+      "resume_ms": 561.0,
       "resume_rc": 0
     },
     {
@@ -133,7 +133,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 559.0,
+      "resume_ms": 564.7,
       "resume_rc": 0
     },
     {
@@ -143,7 +143,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 546.5,
+      "resume_ms": 550.8,
       "resume_rc": 0
     },
     {
@@ -153,7 +153,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 540.7,
+      "resume_ms": 556.8,
       "resume_rc": 0
     },
     {
@@ -163,7 +163,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 567.0,
+      "resume_ms": 559.8,
       "resume_rc": 0
     },
     {
@@ -173,7 +173,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 563.4,
+      "resume_ms": 557.4,
       "resume_rc": 0
     },
     {
@@ -183,7 +183,7 @@
       "status": "completed",
       "effects": 3,
       "max_effects_per_key": 1,
-      "resume_ms": 576.9,
+      "resume_ms": 577.6,
       "resume_rc": 0
     },
     {
@@ -193,7 +193,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 550.3,
+      "resume_ms": 550.6,
       "resume_rc": 0
     }
   ],
@@ -208,7 +208,11 @@
     },
     {
       "tool": "reserve_stock",
-      "killed": false
+      "killed": true,
+      "recovered": true,
+      "status": "completed",
+      "max_effects_per_key": 1,
+      "effects": 2
     }
   ],
   "total_events_baseline": 20,
@@ -239,11 +243,11 @@
     "scenario": "read+idem_write+compensable"
   },
   "provenance": {
-    "git_commit": "682121bfac07379adcb1ac69a9442069604920a0",
+    "git_commit": "47da0c99b01b435539e4446e5984579c71c22bf7",
     "dirty": false,
     "seed": 0,
     "config_hash": "e316504a3ecfe156",
-    "created_at": "2026-12-13T09:52:46.478394+00:00",
+    "created_at": "2026-12-13T09:53:34.945785+00:00",
     "command": "scripts/crash_inject.py --boundaries 20 --seed 0 --out experiments/E1/quick.json"
   }
 }

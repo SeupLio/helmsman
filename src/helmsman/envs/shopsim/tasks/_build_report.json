@@ -1,0 +1,74 @@
+{
+  "splits": {
+    "train": {
+      "n": 100,
+      "by_difficulty": {
+        "1": 30,
+        "2": 40,
+        "3": 30
+      },
+      "by_category": {
+        "cancel": 10,
+        "address": 10,
+        "refund": 10,
+        "fresh_escalate": 10,
+        "high_value": 10,
+        "points": 10,
+        "create_order": 10,
+        "close_account": 10,
+        "multi_refund": 10,
+        "shipped_address": 10
+      }
+    },
+    "val": {
+      "n": 50,
+      "by_difficulty": {
+        "1": 15,
+        "2": 20,
+        "3": 15
+      },
+      "by_category": {
+        "cancel": 5,
+        "address": 5,
+        "refund": 5,
+        "fresh_escalate": 5,
+        "high_value": 5,
+        "points": 5,
+        "create_order": 5,
+        "close_account": 5,
+        "multi_refund": 5,
+        "shipped_address": 5
+      }
+    },
+    "holdout": {
+      "n": 30,
+      "by_difficulty": {
+        "1": 9,
+        "2": 12,
+        "3": 9
+      },
+      "by_category": {
+        "cancel": 3,
+        "address": 3,
+        "refund": 3,
+        "fresh_escalate": 3,
+        "high_value": 3,
+        "points": 3,
+        "create_order": 3,
+        "close_account": 3,
+        "multi_refund": 3,
+        "shipped_address": 3
+      }
+    }
+  },
+  "seed_policy": "sha256(split:index)",
+  "all_oracle_pass": true,
+  "all_mutants_rejected": true,
+  "min_mutants_per_task": 2,
+  "accepted_mutants": [],
+  "id_overlap": {
+    "train-val": 0,
+    "holdout-train": 0,
+    "holdout-val": 0
+  }
+}

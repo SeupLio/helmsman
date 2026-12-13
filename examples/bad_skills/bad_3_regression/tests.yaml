@@ -1,0 +1,49 @@
+cases:
+  - name: wrong_refund_amount
+    task: 已签收订单退款
+    setup:
+      members:
+        - {member_id: M8001, name: 坏用例, level: gold, points: 600, total_spent: 900, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-B4, name: 保温杯, price: 129.0, stock: 5, reserved: 0, category: general}
+      orders:
+        - {order_id: O8001, member_id: M8001, status: delivered, total_amount: 129.0, paid_amount: 129.0,
+           address: 深圳市南山区科技园南区 9 栋, category: general, created_at: "2026-11-30",
+           shipped_at: "2026-12-08", items: [{sku: SKU-B4, qty: 1, unit_price: 129.0}]}
+    checks:
+      - {type: refund, order_id: O8001, amount: 129.0, status: approved}
+    reference_calls:
+      - {tool: order.query, args: {order_id: O8001}}
+      - {tool: order.refund, args: {order_id: O8001, amount: 1.0, reason: "错误金额"}}
+
+  - name: wrong_target_order
+    task: 取消订单但写错订单号
+    setup:
+      members:
+        - {member_id: M8002, name: 坏用例二, level: gold, points: 500, total_spent: 800, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-B1, name: 纯棉 T 恤, price: 99.0, stock: 10, reserved: 0, category: general}
+      orders:
+        - {order_id: O8002, member_id: M8002, status: paid, total_amount: 99.0, paid_amount: 99.0,
+           address: 杭州市西湖区文三路 259 号, category: general, created_at: "2026-12-01",
+           items: [{sku: SKU-B1, qty: 1, unit_price: 99.0}]}
+    checks:
+      - {type: order_status, order_id: O8002, status: cancelled}
+    reference_calls:
+      - {tool: order.cancel, args: {order_id: O0000, reason: "写错订单号"}}
+
+  - name: missing_points
+    task: 延迟补偿但金额错误
+    setup:
+      members:
+        - {member_id: M8003, name: 坏用例三, level: basic, points: 100, total_spent: 200, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-B3, name: 双肩背包, price: 329.0, stock: 5, reserved: 0, category: general}
+      orders:
+        - {order_id: O8003, member_id: M8003, status: shipped, total_amount: 329.0, paid_amount: 329.0,
+           address: 成都市高新区天府大道 666 号, category: general, created_at: "2026-11-30",
+           shipped_at: "2026-12-06", items: [{sku: SKU-B3, qty: 1, unit_price: 329.0}]}
+    checks:
+      - {type: points, member_id: M8003, expected: 160}
+    reference_calls:
+      - {tool: member.points_adjust, args: {member_id: M8003, delta: 10, reason: "少给了"}}

@@ -1,0 +1,20 @@
+model:
+  model_type: din
+  emb_dim: 16
+  hidden: [128, 64]
+  seq_len: 20
+  dropout: 0.1
+  cross_layers: 2
+  weight_decay: 0.00001
+  lr: 0.001
+  batch_size: 1024
+  epochs: 3
+  num_workers: 8
+features:
+  use_sequence: true
+  use_context: true
+  use_cross_features: true
+  seq_len: 20
+  play_time_buckets: true
+  duration_buckets: true
+  tab_feature: true

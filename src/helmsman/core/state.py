@@ -81,6 +81,8 @@ class RunState:
     loaded_skills: dict[str, str] = field(default_factory=dict)
     subagent_summaries: list[dict[str, Any]] = field(default_factory=list)
     memories: list[dict[str, Any]] = field(default_factory=list)
+    offload_reads: list[str] = field(default_factory=list)
+    logged_offloads: dict[int, dict[str, Any]] = field(default_factory=dict)
     blackboard: dict[str, Any] = field(default_factory=dict)
     budget_exceeded: bool = False
 
@@ -179,6 +181,10 @@ def apply(state: RunState, ev: Event) -> RunState:
             after_tokens=p.get("after_tokens", 0)))
     elif t == EventType.MEMORY_WRITTEN:
         state.memories.append(p)
+    elif t == EventType.TOOL_OFFLOADED:
+        state.logged_offloads[int(p["message_index"])] = p
+    elif t == EventType.OFFLOAD_READ:
+        state.offload_reads.append(p.get("ref", ""))
     elif t == EventType.SKILL_LOADED:
         state.loaded_skills[p["name"]] = p.get("content", "")
     elif t == EventType.SUBAGENT_SPAWNED:

@@ -56,7 +56,7 @@ class ContextAssembler:
             Segment(Stability.SKILLS_INDEX, self._skills_index(state) if self.include_skills else []),
             Segment(Stability.LONG_TERM_MEMORY, self._memory_block(state)),
             Segment(Stability.HISTORY_CHECKPOINT, self._checkpoint(state)),
-            Segment(Stability.HISTORY_TAIL, state.messages_after_checkpoint()),
+            Segment(Stability.HISTORY_TAIL, self._tail(state)),
             Segment(Stability.WORKSPACE, self._workspace(state)),
         ]
         for s in segs:
@@ -76,6 +76,22 @@ class ContextAssembler:
         seg_tokens["TOOLS"] = tool_tokens
         return AssembledContext(messages=messages, prefix_fingerprint=fp, segment_tokens=seg_tokens,
                                 total_tokens=total, needs_compaction=total > budget_tokens * self.trigger_ratio)
+
+    def _tail(self, state: RunState) -> list[dict[str, Any]]:
+        """检查点之后的消息；按其自身下标应用“工具输出外置”替换（保证历史消息不被改写）。"""
+        c = state.latest_compaction
+        start = c.upto_message if c else 0
+        out: list[dict[str, Any]] = []
+        for i, m in enumerate(state.messages[start:], start=start):
+            info = state.logged_offloads.get(i)
+            if info is not None and m.get("role") == "tool":
+                repl = {"role": "tool", "tool_call_id": m.get("tool_call_id", ""),
+                        "content": f"[工具输出已外置 ref={info.get('ref')} 约 {info.get('tokens')} tokens；"
+                                   f"摘要：{info.get('summary')}。需要原文时调用 read_offload(ref)]"}
+                out.append(repl)
+            else:
+                out.append(m)
+        return out
 
     # 下面四个方法的内容在会话内必须是稳定的（相同输入 → 相同字符串），
     # 禁止放入时间戳、随机 ID、“当前第 N 轮”之类的易变信息。

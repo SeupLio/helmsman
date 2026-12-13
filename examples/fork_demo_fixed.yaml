@@ -1,0 +1,13 @@
+# 分叉后的“修正版”脚本：call_index 从 0 开始编号。
+# 第 0 步（只读核对）沿用父轨迹；第 1 步改为幂等写下单，避开会失败的预约接口。
+name: fork_demo_fixed
+system_prompt: |
+  你是电商客服助手。预约接口当前不可用：遇到 5xx 时不要重试预约，
+  改为创建幂等占位记录并告知用户稍后自动转正式订单。
+model: scripted
+script:
+  - - tool: kv_read
+      args: {query: "订单 O2002"}
+  - - tool: idem_write
+      args: {amount: 1}
+final: "预约接口不可用，已为你创建占位记录（幂等），恢复后自动转正式订单。"

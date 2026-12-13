@@ -144,7 +144,10 @@ class Kernel:
         ctx = self.assembler.build(state, self.cfg.budget_tokens, tools=tools)
         if self.compactor is not None and ctx.needs_compaction:
             record = await self.compactor.compact(state, int(self.cfg.budget_tokens * 0.5))
+            offloads = record.pop("offloads", []) if isinstance(record, dict) else []
             await self._emit(run_id, EventType.CONTEXT_COMPACTED, record)
+            for o in offloads:
+                await self._emit(run_id, EventType.TOOL_OFFLOADED, o)
             state = fold(await self.store.load(run_id))
             ctx = self.assembler.build(state, self.cfg.budget_tokens, tools=tools)
         params: dict[str, Any] = {"temperature": self.cfg.temperature}
@@ -247,7 +250,9 @@ class Kernel:
 
     @staticmethod
     def _is_fatal(side_effect: SideEffect, result: ToolResult) -> bool:
-        if result.error_kind in ("invalid_args", "denied", "timeout", "5xx", "rate_limited"):
+        # 参数错误/人工拒绝可以回传给模型自行修正；写类工具的任何失败都可能留下半完成状态，
+        # 必须走 Saga 补偿并终止，避免“模型以为失败、外部其实成功”的分叉。
+        if result.error_kind in ("invalid_args", "denied"):
             return False
         return side_effect in (SideEffect.COMPENSABLE, SideEffect.IRREVERSIBLE)
 

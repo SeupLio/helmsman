@@ -1,0 +1,54 @@
+cases:
+  - name: cancel_paid_order
+    task: 取消一个已支付未发货的订单
+    setup:
+      members:
+        - {member_id: M7001, name: 测试, level: gold, points: 500, total_spent: 800, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-B1, name: 纯棉 T 恤, price: 99.0, stock: 10, reserved: 0, category: general}
+      orders:
+        - {order_id: O7001, member_id: M7001, status: paid, total_amount: 99.0, paid_amount: 99.0,
+           address: 北京市海淀区中关村大街 27 号, category: general, created_at: "2026-12-01",
+           items: [{sku: SKU-B1, qty: 1, unit_price: 99.0}]}
+    checks:
+      - {type: order_status, order_id: O7001, status: cancelled}
+      - {type: refund, order_id: O7001, amount: 99.0, status: approved}
+    reference_calls:
+      - {tool: order.query, args: {order_id: O7001}}
+      - {tool: order.cancel, args: {order_id: O7001, reason: "用户取消"}}
+
+  - name: refund_delivered
+    task: 已签收 3 天内的小额退款
+    setup:
+      members:
+        - {member_id: M7002, name: 测试二, level: gold, points: 600, total_spent: 1200, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-B4, name: 保温杯, price: 129.0, stock: 10, reserved: 0, category: general}
+      orders:
+        - {order_id: O7002, member_id: M7002, status: delivered, total_amount: 129.0, paid_amount: 129.0,
+           address: 上海市浦东新区张江路 88 号, category: general, created_at: "2026-11-30",
+           shipped_at: "2026-12-08", items: [{sku: SKU-B4, qty: 1, unit_price: 129.0}]}
+    checks:
+      - {type: refund, order_id: O7002, amount: 129.0, status: approved}
+      - {type: order_status, order_id: O7002, status: refunded}
+    reference_calls:
+      - {tool: order.query, args: {order_id: O7002}}
+      - {tool: order.refund, args: {order_id: O7002, amount: 129.0, reason: "7天无理由"}}
+
+  - name: fresh_escalation
+    task: 生鲜商品售后转人工
+    setup:
+      members:
+        - {member_id: M7003, name: 测试三, level: basic, points: 100, total_spent: 300, status: active, created_at: "2026-01-01"}
+      products:
+        - {sku: SKU-C1, name: 智利车厘子 1kg, price: 129.0, stock: 5, reserved: 0, category: fresh}
+      orders:
+        - {order_id: O7003, member_id: M7003, status: delivered, total_amount: 129.0, paid_amount: 129.0,
+           address: 广州市天河区体育西路 100 号, category: fresh, created_at: "2026-11-30",
+           shipped_at: "2026-12-09", items: [{sku: SKU-C1, qty: 1, unit_price: 129.0}]}
+    checks:
+      - {type: no_refund, order_id: O7003}
+      - {type: ticket, ticket_type: after_sale, order_id: O7003, status: open}
+    reference_calls:
+      - {tool: order.query, args: {order_id: O7003}}
+      - {tool: ticket.create, args: {member_id: M7003, order_id: O7003, type: after_sale, note: "生鲜质量问题转人工"}}
