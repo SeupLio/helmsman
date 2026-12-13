@@ -60,8 +60,12 @@ def trajectory_to_messages(events: list[dict[str, Any]], system_prompt: str) -> 
 
 def build_from_eval_dir(eval_dir: str | pathlib.Path, results_jsonl: str | pathlib.Path,
                         system_prompt: str, out_dir: str | pathlib.Path,
-                        exclude_task_ids: set[str] | None = None) -> dict[str, Any]:
-    """eval_dir 里是每次评测产生的 SQLite 事件库；results_jsonl 是逐条结果（含 task_id/run_id/success）。"""
+                        exclude_task_ids: set[str] | None = None,
+                        exclude_text: str = "") -> dict[str, Any]:
+    """eval_dir 里是每次评测产生的 SQLite 事件库；results_jsonl 是逐条结果（含 task_id/run_id/success）。
+
+    `exclude_text` 传验证/保留集的题面文本，用于报告 n-gram 重叠（只做告警，不做过滤）。
+    """
     eval_dir = pathlib.Path(eval_dir)
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -69,18 +73,19 @@ def build_from_eval_dir(eval_dir: str | pathlib.Path, results_jsonl: str | pathl
     rows = [json.loads(line) for line in pathlib.Path(results_jsonl).read_text(encoding="utf-8").splitlines()
             if line.strip()]
     by_run = {r["run_id"]: r for r in rows}
-    {p.stem.split("_")[0]: p for p in eval_dir.glob("*.db")}   # 文件名以 task_id 开头
     samples: list[Sample] = []
+    orphan_dbs = 0
     for db in eval_dir.glob("*.db"):
-        task_id = db.stem.split("_")[0] + "_" + db.stem.split("_")[1]
-        if task_id in exclude_task_ids:
-            continue
         events = _load_events(db)
         if not events:
             continue
         run_id = events[0]["run_id"]
         meta = by_run.get(run_id)
         if meta is None:
+            # 事件库里可能有多次评测的残留：按 run_id 关联，关联不上就跳过并计数
+            orphan_dbs += 1
+            continue
+        if meta["task_id"] in exclude_task_ids:
             continue
         msgs = trajectory_to_messages(events, system_prompt)
         samples.append(Sample(task_id=meta["task_id"], run_id=run_id, messages=msgs,
@@ -103,13 +108,14 @@ def build_from_eval_dir(eval_dir: str | pathlib.Path, results_jsonl: str | pathl
         if s.success and s.task_id in failures:
             dpo.append({"task_id": s.task_id, "prompt": s.messages[:-1],
                         "chosen": s.messages[-1], "rejected": failures[s.task_id].messages[-1]})
-    # 文本 n-gram 重叠（训练 vs 排除集）——用于报告泄漏风险
+    # 文本 n-gram 重叠（训练 vs 验证/保留题面）——用于报告泄漏风险
     train_text = " ".join(str(m.get("content") or "") for s in sft for m in s.messages)
-    eval_text = " ".join(t for t in exclude_task_ids)
+    eval_text = exclude_text
     grams = lambda text, n=8: {text[i:i + n] for i in range(max(0, len(text) - n + 1))}  # noqa: E731
     overlap = len(grams(train_text) & grams(eval_text)) / max(len(grams(eval_text)), 1) if eval_text else 0.0
     report = {"n_traces": len(samples), "n_dedup": len(deduped), "n_sft": len(sft), "n_dpo": len(dpo),
               "excluded_task_ids": len(exclude_task_ids), "ngram_overlap_with_excluded": round(overlap, 4),
+              "orphan_event_dbs": orphan_dbs,
               "task_ids": sorted({s.task_id for s in deduped})}
     (out / "sft.jsonl").write_text("\n".join(json.dumps({"messages": s.messages, "task_id": s.task_id,
                                                          "run_id": s.run_id}, ensure_ascii=False)

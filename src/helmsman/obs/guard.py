@@ -75,8 +75,31 @@ class InjectionDetector:
         return GuardVerdict(allowed=risk < self.threshold, risk=risk, reasons=reasons, downgrade=downgrade)
 
 
+class _GuardedTool:
+    """包装单个工具：执行后做 spotlighting / 指令过滤，并把高危信号回写给注册表。"""
+
+    def __init__(self, owner: GuardedRegistry, inner: Any) -> None:
+        self._owner = owner
+        self._inner = inner
+        self.spec = inner.spec
+
+    async def __call__(self, args: dict[str, Any], ctx: Any) -> Any:
+        result = await self._inner(args, ctx)
+        return self._owner.postprocess(self.spec, result)
+
+    async def compensate(self, result: Any, ctx: Any) -> None:
+        await self._inner.compensate(result, ctx)
+
+    async def reconcile(self, idem_key: str, ctx: Any) -> Any:
+        return await self._inner.reconcile(idem_key, ctx)
+
+
 class GuardedRegistry:
-    """包装工具注册表：输出统一 spotlighting；执行后若发现高风险，记录并触发降级。"""
+    """包装工具注册表：输出统一 spotlighting；执行后若发现高风险，记录并触发降级。
+
+    Kernel 通过 `has/get/openai_specs` 使用注册表，所以保护逻辑必须挂在 `get()` 返回的包装
+    工具上；`downgraded` 之后 `has()` 对写工具返回 False，模型下一轮只看到只读工具。
+    """
 
     def __init__(self, registry: Any, detector: InjectionDetector | None = None,
                  downgrade_on_high_risk: bool = True) -> None:
@@ -89,24 +112,43 @@ class GuardedRegistry:
     def __getattr__(self, item: str) -> Any:
         return getattr(self.registry, item)
 
-    async def execute(self, name: str, args: dict[str, Any], ctx: Any) -> Any:
+    # ---------------- Kernel 使用的接口 ----------------
+    def has(self, name: str) -> bool:
+        if not self.registry.has(name):
+            return False
+        if not self.downgraded:
+            return True
+        from ..tools.spec import SideEffect
 
-        tool = self.registry.get(name)
-        result = await tool(args, ctx)
+        return self.registry.get(name).spec.side_effect == SideEffect.READ
+
+    def get(self, name: str) -> Any:
+        return _GuardedTool(self, self.registry.get(name))
+
+    def openai_specs(self) -> list[dict[str, Any]]:
+        return self.active_registry().openai_specs()
+
+    # ---------------- 保护逻辑 ----------------
+    def postprocess(self, spec: Any, result: Any) -> Any:
         if not result.ok:
             return result
         text = str(result.content)
-        verdict = self.detector.check(text, tool.spec.side_effect.value)
-        self.verdicts.append({"tool": name, **verdict.to_dict()})
+        verdict = self.detector.check(text, spec.side_effect.value)
+        self.verdicts.append({"tool": spec.name, "side_effect": spec.side_effect.value,
+                              **verdict.to_dict()})
         if verdict.downgrade and self.downgrade_on_high_risk:
             self.downgraded = True
-        if not tool.spec.output_trusted:
+        if not spec.output_trusted:
             if verdict.allowed:
-                result = result.model_copy(update={"content": spotlight(text, source=f"tool:{name}")})
+                result = result.model_copy(update={"content": spotlight(text, source=f"tool:{spec.name}")})
             else:
                 result = result.model_copy(update={"content": spotlight(
-                    strip_instructions(text), source=f"tool:{name}（已过滤可疑指令）")})
+                    strip_instructions(text), source=f"tool:{spec.name}（已过滤可疑指令）")})
         return result
+
+    async def execute(self, name: str, args: dict[str, Any], ctx: Any) -> Any:
+        """直接执行（非 Kernel 路径，保留给脚本与测试）。"""
+        return await self.get(name)(args, ctx)
 
     def active_registry(self) -> Any:
         return self.registry.read_only_subset() if self.downgraded else self.registry

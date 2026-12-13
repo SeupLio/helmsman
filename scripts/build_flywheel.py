@@ -21,8 +21,10 @@ def main() -> None:
     ap.add_argument("--out", default="experiments/E11")
     a = ap.parse_args()
     forbidden = {t.id for split in ("val", "holdout") for t in load_tasks(split)}
+    held = [t for split in ("val", "holdout") for t in load_tasks(split)]
     report = build_from_eval_dir(a.eval_dir, a.results, POLICY_PATH.read_text(encoding="utf-8"),
-                                 a.out, exclude_task_ids=forbidden)
+                                 a.out, exclude_task_ids=forbidden,
+                                 exclude_text=" ".join(t.instruction for t in held))
     leak = leakage_check(pathlib.Path(a.out) / "sft.jsonl", forbidden)
     report["leakage"] = leak
     pathlib.Path(a.out, "build_report.json").write_text(

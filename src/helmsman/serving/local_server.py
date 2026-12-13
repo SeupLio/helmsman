@@ -60,19 +60,25 @@ class PrefixCache:
 
 
 class Engine:
-    def __init__(self, model_path: str, dtype: str = "bfloat16", device: str = "cuda") -> None:
+    def __init__(self, model_path: str, dtype: str = "bfloat16", device: str = "cuda",
+                 adapter: str | None = None) -> None:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path, torch_dtype=getattr(torch, dtype), trust_remote_code=True)
         self.model.to(device)
+        if adapter:
+            from peft import PeftModel
+
+            # 合并 LoRA 权重：推理路径与新起一个 base 服务完全相同，避免额外延迟
+            self.model = PeftModel.from_pretrained(self.model, adapter).merge_and_unload()
         self.model.eval()
         self.cache = PrefixCache()
         self.running = 0
         self.waiting = 0
         self.lock = threading.Lock()
-        self.model_name = os.path.basename(model_path.rstrip("/"))
+        self.model_name = os.path.basename(model_path.rstrip("/")) + (f"+{os.path.basename(adapter)}" if adapter else "")
 
     def _prompt(self, body: dict[str, Any]) -> str:
         messages = body.get("messages") or []
@@ -190,8 +196,9 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--adapter", default=None, help="LoRA adapter 目录（可选）")
     a = ap.parse_args()
-    engine = Engine(a.model, a.dtype, a.device)
+    engine = Engine(a.model, a.dtype, a.device, a.adapter)
     uvicorn.run(build_app(engine), host="127.0.0.1", port=a.port, log_level="warning")
 
 
