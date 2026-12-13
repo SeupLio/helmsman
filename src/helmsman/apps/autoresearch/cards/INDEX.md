@@ -1,0 +1,22 @@
+# 方法卡片索引
+
+- 01_embedding_dim: Embedding 维度选择
+- 02_feature_crossing: 显式特征交叉（DCN/DCN-v2）
+- 03_din_attention: DIN 目标注意力
+- 04_sequence_pooling: 序列池化方式对比
+- 05_gru4rec: GRU4Rec 序列建模
+- 06_shared_bottom: Shared-Bottom 多任务
+- 07_mmoe: MMoE 多门控专家
+- 08_ple: PLE 渐进式分层提取
+- 09_user_activity: 用户活跃度特征
+- 10_item_popularity: 物品热度与校准
+- 11_position_bias: 位置偏差建模
+- 12_label_smoothing: 标签平滑
+- 13_focal_loss: Focal Loss
+- 14_dropout: Dropout 与特征丢弃
+- 15_batchnorm: BatchNorm / LayerNorm
+- 16_lr_warmup: 学习率 warmup 与衰减
+- 17_emb_regularization: Embedding 正则
+- 18_hash_embedding: 哈希 embedding
+- 19_two_tower: 双塔召回
+- 20_calibration: 概率校准

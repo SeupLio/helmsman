@@ -189,7 +189,7 @@ class Kernel:
                 args = json.loads(raw) if isinstance(raw, str) else dict(raw)
                 if not isinstance(args, dict):
                     raise ValueError("arguments must be an object")
-            except Exception:  # noqa: BLE001
+            except Exception:
                 args = {"__raw__": raw}
                 key = make_idem_key(run_id, step, i, name, args)
                 if key not in state.failed_tool_calls:
@@ -260,19 +260,19 @@ class Kernel:
                                   run_id: UUID) -> ToolResult:
         policy = tool.spec.retry
         ctx = self.tools.context(idem_key=key, run_id=str(run_id), workdir=self.workdir, clock=self.clock)
-        result: ToolResult | None = None
+        result = ToolResult(ok=False, error="unreachable", error_kind="exception")
         for attempt in range(1, policy.max_attempts + 1):
             try:
                 result = await asyncio.wait_for(tool(args, ctx), tool.spec.timeout_s)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 result = ToolResult(ok=False, error="timeout", error_kind="timeout")
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 result = ToolResult(ok=False, error=f"{type(e).__name__}: {e}", error_kind="exception")
             if result.ok or result.error_kind not in policy.retry_on or attempt == policy.max_attempts:
                 return result
             delay = min(policy.max_delay_s, policy.base_delay_s * 2 ** (attempt - 1))
             await asyncio.sleep(delay)
-        return result or ToolResult(ok=False, error="unreachable", error_kind="exception")
+        return result
 
     async def _drain_clock(self, run_id: UUID) -> None:
         for kind, value in self.clock.drain():

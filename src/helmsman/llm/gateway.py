@@ -69,12 +69,13 @@ def _parse_tool_calls(raw: list[dict[str, Any]]) -> list[ToolCallOut]:
     for c in raw:
         fn = c.get("function", {})
         s = fn.get("arguments") or "{}"
-        err, args = None, {}
+        err: str | None = None
+        args: dict[str, Any] = {}
         try:
             args = json.loads(s) if isinstance(s, str) else dict(s)
             if not isinstance(args, dict):
                 raise ValueError("arguments must be an object")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             err = f"{type(e).__name__}: {e}"
         out.append(ToolCallOut(id=c.get("id", ""), name=fn.get("name", ""), arguments=args,
                                raw_arguments=s if err else None, parse_error=err))

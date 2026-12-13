@@ -1,0 +1,49 @@
+id: H0
+title: 脚手架与基线
+base_tag: ""
+
+checks:
+  - id: repo_files
+    level: l1
+    type: cmd
+    desc: 仓库骨架与一键入口存在
+    run: python -c "import pathlib,sys; need=['pyproject.toml','Makefile','infra/compose.yaml','scripts/gate.py','src/helmsman/provenance.py','gates/order.txt']; miss=[p for p in need if not pathlib.Path(p).exists()]; print('missing', miss); sys.exit(1 if miss else 0)"
+
+  - id: infra_health
+    level: l1
+    type: cmd
+    desc: 本地基础设施健康检查（无 docker 环境用 pgserver + 本地服务替代，见 ADR-002）
+    run: python scripts/dev_up.py up && python scripts/dev_up.py health
+    timeout: 600
+
+  - id: smoke_llm_local
+    level: l1
+    type: cmd
+    desc: 本地 OpenAI 兼容端点完成一次带工具调用的请求（无端点时用 in-proc 假服务验证协议）
+    run: python scripts/smoke_llm.py
+    timeout: 600
+
+  - id: unit_tests
+    level: l1
+    type: pytest
+    desc: 全量单测
+    args: tests -m "not gpu"
+    min_tests: 100
+    max_skipped: 0
+
+  - id: gateway_tests
+    level: l1
+    type: cmd
+    desc: Go 网关单测
+    run: bash scripts/go_test.sh
+    timeout: 900
+
+  - id: provenance
+    level: l1
+    type: provenance
+    desc: 实验结果带溯源字段
+    glob: experiments/E1/*.json
+
+manual:
+  - 浏览器打开本地观测台（python -m helmsman.obs.server）能看到 trace 列表与 dashboard
+  - 打开 experiments/E1/quick.json 确认 provenance 字段与原始日志路径

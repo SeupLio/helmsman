@@ -1,0 +1,24 @@
+id: H7
+title: 数据飞轮与 Agentic 后训练
+base_tag: gate/H6
+
+checks:
+  - id: flywheel_tests
+    level: l1
+    type: pytest
+    desc: 轨迹转 SFT/DPO、去重、去泄漏
+    args: tests/flywheel
+    min_tests: 2
+    max_skipped: 0
+
+  - id: build_report
+    level: l2
+    type: file
+    desc: 数据构建报告（去泄漏检查）
+    path: experiments/E11/build_report.json
+    min_bytes: 10
+
+manual:
+  - 看训练数据任务 ID 与验证/保留集是否无交集
+  - 看训练曲线与保留集成功率（若训练已完成）
+  - 未完成的部分（GRPO）在报告中如实说明

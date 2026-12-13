@@ -90,7 +90,6 @@ class GuardedRegistry:
         return getattr(self.registry, item)
 
     async def execute(self, name: str, args: dict[str, Any], ctx: Any) -> Any:
-        from ..tools.spec import ToolResult
 
         tool = self.registry.get(name)
         result = await tool(args, ctx)
@@ -113,7 +112,7 @@ class GuardedRegistry:
         return self.registry.read_only_subset() if self.downgraded else self.registry
 
     @staticmethod
-    def wrap_result(text: str) -> ToolResult:
+    def wrap_result(text: str) -> Any:
         from ..tools.spec import ToolResult
 
         return ToolResult(ok=True, content=spotlight(text))

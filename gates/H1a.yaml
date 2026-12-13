@@ -1,0 +1,91 @@
+id: H1a
+title: 执行内核（事件存储 · 状态折叠 · 崩溃恢复 · 确定性回放）
+base_tag: gate/H0
+
+checks:
+  - id: lint
+    level: l1
+    type: cmd
+    desc: ruff 与 mypy strict（core / llm / context）
+    run: ruff check src tests scripts && mypy
+    timeout: 300
+
+  - id: core_tests
+    level: l1
+    type: pytest
+    desc: core 单测与集成测试（真实 Postgres）
+    args: tests/core -m "not gpu"
+    min_tests: 40
+    max_skipped: 0
+    cov_package: helmsman.core
+    min_cov: 85
+
+  - id: fold_props
+    level: l1
+    type: pytest
+    desc: 状态折叠性质测试（hypothesis gate profile 500 例）
+    args: tests/core/test_state_props.py
+    min_tests: 3
+
+  - id: crash_inproc
+    level: l1
+    type: pytest
+    desc: 每个事件边界的进程内崩溃恢复
+    args: tests/core/test_recovery.py -k inproc
+    min_tests: 2
+
+  - id: crash_sigkill
+    level: l1
+    type: cmd
+    desc: 进程级崩溃注入（随机事件边界 os._exit）
+    run: python scripts/crash_inject.py --boundaries 20 --seed 0 --out experiments/E1/quick.json
+    timeout: 1800
+
+  - id: crash_success
+    level: l1
+    type: metric
+    desc: 崩溃注入后任务最终成功率
+    file: experiments/E1/quick.json
+    key: final_success_rate
+    op: ">="
+    value: 1.0
+
+  - id: crash_no_duplicate
+    level: l1
+    type: metric
+    desc: 同一幂等键的真实副作用次数上限
+    file: experiments/E1/quick.json
+    key: max_side_effects_per_key
+    op: "<="
+    value: 1
+
+  - id: replay_offline
+    level: l1
+    type: pytest
+    desc: 回放 0 网络调用、逐事件一致、分歧步检测
+    args: tests/core/test_replay.py
+    min_tests: 3
+
+  - id: no_skip
+    level: l1
+    type: grep_absent
+    desc: 核心测试中没有 skip / xfail
+    pattern: "pytest\\.skip|mark\\.skip|xfail"
+    paths: ["tests/core/**/*.py"]
+    allow: 0
+
+  - id: not_weakened
+    level: l1
+    type: tests_not_weakened
+    desc: 与上一阶段相比测试没有被削弱
+
+  - id: provenance
+    level: l1
+    type: provenance
+    desc: E1 结果带溯源字段
+    glob: experiments/E1/*.json
+
+manual:
+  - 运行 helm run examples/refund_demo.yaml --llm scripted，中途 kill -9，再 helm resume，能完成
+  - helm show <run_id> 的时间线标出崩溃点与恢复点
+  - helm replay <run_id> 输出与原运行一致

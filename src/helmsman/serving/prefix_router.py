@@ -13,8 +13,9 @@ import bisect
 import hashlib
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any
 
 import httpx
 
@@ -126,7 +127,7 @@ class LoadMonitor:
                         if name in self.metric_names:
                             total += float(line.rsplit(" ", 1)[1])
                     self.loads[r] = int(total)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     pass
         finally:
             if own:

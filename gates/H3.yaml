@@ -1,0 +1,31 @@
+id: H3
+title: 推理服务、前缀亲和调度、路由、Go 网关
+base_tag: gate/H2
+
+checks:
+  - id: routing_tests
+    level: l1
+    type: pytest
+    desc: 调度器稳定性/超载跳转/迁移比例 + 路由器 + bandit
+    args: tests/serving
+    min_tests: 9
+    max_skipped: 0
+
+  - id: gateway_unit
+    level: l1
+    type: cmd
+    desc: Go 网关单测（含限流误差 <=5% 与计费对账）
+    run: bash scripts/go_test.sh
+    timeout: 900
+
+  - id: router_no_overlap
+    level: l1
+    type: pytest
+    desc: 路由器训练/验证任务无重叠
+    args: tests/serving/test_routing.py -k "disjoint or router"
+    min_tests: 2
+
+manual:
+  - 看压测报告 experiments/E6/README.md 的 TTFT/TPOT/p95 与参数记录
+  - 看 E5 四种调度方式的命中率、p95 TTFT、负载变异系数
+  - 缓存命中率两个口径（服务端 /metrics 与 usage.cached_tokens）差异 >10% 时有解释

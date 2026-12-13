@@ -1,0 +1,49 @@
+id: H1b
+title: 工具层与 ShopSim（分叉 · Saga · MCP · 环境检查器）
+base_tag: gate/H1a
+
+checks:
+  - id: tool_tests
+    level: l1
+    type: pytest
+    desc: 工具层/分叉/Saga 测试
+    args: tests/core/test_fork.py tests/core/test_kernel.py tests/core/test_saga.py
+    min_tests: 8
+    max_skipped: 0
+
+  - id: shopsim_tests
+    level: l1
+    type: pytest
+    desc: ShopSim oracle / 变异 / 随机 Agent / 检查器测试
+    args: tests/envs
+    min_tests: 7
+    max_skipped: 0
+
+  - id: oracle_all_pass
+    level: l1
+    type: metric
+    desc: 150 个任务的 oracle 解全部通过检查器
+    file: src/helmsman/envs/shopsim/tasks/_build_report.json
+    key: all_oracle_pass
+    op: "=="
+    value: true
+
+  - id: mutants_all_rejected
+    level: l1
+    type: metric
+    desc: 每个任务至少 2 个“差一点”的错误解被判失败
+    file: src/helmsman/envs/shopsim/tasks/_build_report.json
+    key: min_mutants_per_task
+    op: ">="
+    value: 2
+
+  - id: split_disjoint
+    level: l1
+    type: cmd
+    desc: train/val/holdout 的 ID 不重叠
+    run: python -c "import json,sys; d=json.load(open('src/helmsman/envs/shopsim/tasks/_build_report.json')); bad=[k for k,v in d['id_overlap'].items() if v]; print(bad); sys.exit(1 if bad else 0)"
+
+manual:
+  - 随机抽 5 个 ShopSim 任务，读题目和 oracle 解，判断是否像真实客服场景
+  - helm run examples/fork_demo_fail.yaml --llm scripted --fail-tool compensable 后 helm fork 修正成功
+  - 不做保留集上的任何评测（保留集只能 helm release 读取）

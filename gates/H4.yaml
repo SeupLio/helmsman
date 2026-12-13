@@ -1,0 +1,24 @@
+id: H4
+title: 可观测、失败归因、安全护栏
+base_tag: gate/H3
+
+checks:
+  - id: obs_tests
+    level: l1
+    type: pytest
+    desc: span 树 / 成本 / 归因 / 护栏测试
+    args: tests/obs
+    min_tests: 9
+    max_skipped: 0
+
+  - id: span_four_levels
+    level: l1
+    type: pytest
+    desc: run/step/llm/tool 四级 span
+    args: tests/obs/test_obs.py -k "span"
+    min_tests: 1
+
+manual:
+  - 打开本地 trace viewer（python -m helmsman.obs.server），按 run 看四级 span 树
+  - 看归因混淆矩阵与首错步准确率（精确 / ±1 步）
+  - 看 E12 攻击成功率前后对比，正常任务成功率下降 <=3pp

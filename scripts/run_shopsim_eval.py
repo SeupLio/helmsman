@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import pathlib
 import statistics
 import sys
@@ -26,7 +27,7 @@ from helmsman.core.state import fold  # noqa: E402
 from helmsman.core.store import SQLiteEventStore  # noqa: E402
 from helmsman.envs.shopsim.env import ShopSimEnv, Task  # noqa: E402
 from helmsman.envs.shopsim.tasks import load_tasks  # noqa: E402
-from helmsman.eval.stats import bootstrap_ci, pass_at_k, pass_power_k, rate_ci  # noqa: E402
+from helmsman.eval.stats import pass_at_k, pass_power_k, rate_ci  # noqa: E402
 from helmsman.llm.gateway import OpenAICompatClient  # noqa: E402
 from helmsman.provenance import write_result  # noqa: E402
 
@@ -67,6 +68,8 @@ async def run_one(task: Task, client: OpenAICompatClient, model: str, db_path: p
 
 
 async def main_async(args: argparse.Namespace) -> dict[str, Any]:
+    if args.split == "holdout" and not os.environ.get("HELM_RELEASE_TOKEN"):
+        raise SystemExit("保留集只能通过 `helm release` 读取（需要 HELM_RELEASE_TOKEN）")
     tasks = load_tasks(args.split, limit=args.limit)
     outdir = pathlib.Path(args.workdir)
     outdir.mkdir(parents=True, exist_ok=True)

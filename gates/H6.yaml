@@ -1,0 +1,42 @@
+id: H6
+title: AutoResearch（KuaiRand 推荐实验 Agent）
+base_tag: gate/H5
+
+checks:
+  - id: recsys_tests
+    level: l1
+    type: pytest
+    desc: 指标实现、时间切分与泄漏检查、harness 白名单/预算
+    args: tests/autoresearch
+    min_tests: 6
+    max_skipped: 0
+
+  - id: baseline_quality
+    level: l1
+    type: metric
+    desc: DIN 基线在测试集上的 GAUC 达到合理水平
+    file: experiments/E10/baselines.json
+    key: summary.din_test_gauc
+    op: ">="
+    value: 0.70
+
+  - id: three_seeds
+    level: l1
+    type: metric
+    desc: 基线至少 3 个种子
+    file: experiments/E10/baselines.json
+    key: n_seeds
+    op: ">="
+    value: 3
+
+  - id: lineage_exists
+    level: l2
+    type: file
+    desc: 实验血缘文件存在
+    path: experiments/E10/lineage.jsonl
+    min_bytes: 10
+
+manual:
+  - 打开 MLflow/lineage.jsonl，随机抽 3 个实验看补丁与配置
+  - 检查测试集只由人工 final_eval 读取（Agent 工具列表里没有）
+  - 看 AutoResearch / Optuna / 随机搜索同预算对比

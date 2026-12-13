@@ -1,0 +1,38 @@
+id: H5
+title: 自进化闭环与公开基准
+base_tag: gate/H4
+
+checks:
+  - id: evolve_tests
+    level: l1
+    type: pytest
+    desc: 回归把关 / 拆分 / 保留集读取日志 / 灰度回滚
+    args: tests/evolve
+    min_tests: 8
+    max_skipped: 0
+
+  - id: gate_significance
+    level: l1
+    type: pytest
+    desc: 提升不显著要拒绝
+    args: tests/evolve/test_evolve.py -k "insignificant"
+    min_tests: 1
+
+  - id: gate_regression
+    level: l1
+    type: pytest
+    desc: 回归超过容差要拒绝
+    args: tests/evolve/test_evolve.py -k "regression_beyond"
+    min_tests: 1
+
+  - id: holdout_bounded
+    level: l1
+    type: pytest
+    desc: 保留集读取次数受限且记日志
+    args: tests/evolve/test_evolve.py -k "holdout"
+    min_tests: 1
+
+manual:
+  - 看保留集访问日志 experiments/holdout_access.jsonl 的次数与用途
+  - 读每一轮被接受/拒绝的候选，判断是否在“背答案”
+  - 检查 τ-bench/BFCL 未用于调参（本环境无法下载官方仓库，见 ADR-004）

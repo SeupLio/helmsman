@@ -1,0 +1,41 @@
+id: H2
+title: 上下文、记忆、Skills、多 Agent
+base_tag: gate/H1b
+
+checks:
+  - id: context_tests
+    level: l1
+    type: pytest
+    desc: 前缀指纹与四种压缩策略测试
+    args: tests/context tests/core/test_assembler.py
+    min_tests: 14
+    max_skipped: 0
+
+  - id: memory_tests
+    level: l1
+    type: pytest
+    desc: 三层记忆与 50 条事实召回
+    args: tests/memory
+    min_tests: 5
+    max_skipped: 0
+
+  - id: skills_tests
+    level: l1
+    type: pytest
+    desc: Skills 准出：3 个坏 Skill 全部被拦下
+    args: tests/skills
+    min_tests: 6
+    max_skipped: 0
+
+  - id: subagent_tests
+    level: l1
+    type: pytest
+    desc: 子 Agent 上下文隔离与黑板 CAS
+    args: tests/core/test_subagent.py
+    min_tests: 2
+    max_skipped: 0
+
+manual:
+  - 看 E3 表格（每种压缩策略的成功率/召回/token，带置信区间）
+  - 抽 3 条压缩后的上下文，判断摘要是否丢掉关键信息
+  - make skills-ci SKILL=examples/bad_skills/bad_3_regression 被拒绝且原因可读

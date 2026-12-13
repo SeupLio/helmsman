@@ -8,9 +8,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import uuid
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ from .core.kernel import Kernel, KernelConfig
 from .core.replay import ReplayEngine
 from .core.state import fold
 from .envs.demo import EffectLedger, make_tools, scripted
-from .llm.gateway import LLMResponse, OpenAICompatClient, ScriptedLLM, ToolCallOut
+from .llm.gateway import LLMResponse, OpenAICompatClient, ScriptedLLM
 from .tools.registry import ToolRegistry
 
 
@@ -223,6 +223,118 @@ async def _stats(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _shopsim(args: argparse.Namespace) -> int:
+    """跑一个 ShopSim 任务并输出检查器结果（可用于手工演示与失败轨迹收集）。"""
+    from .core.kernel import Kernel, KernelConfig
+    from .envs.shopsim.env import ShopSimEnv
+    from .envs.shopsim.tasks import load_task
+
+    settings = Settings.from_env()
+    task = load_task(args.task_id)
+    env = ShopSimEnv(task)
+    workdir = settings.workdir / "shopsim"
+    workdir.mkdir(parents=True, exist_ok=True)
+    store = await open_store(settings)
+    llm = OpenAICompatClient(args.base_url or settings.llm_base_url, args.api_key, timeout_s=args.timeout)
+    kernel = Kernel(store, llm, env.registry, ContextAssembler(),
+                    KernelConfig(max_steps=args.max_steps, budget_tokens=args.budget_tokens),
+                    workdir=workdir)
+    rid = await kernel.run(env.observation, agent_name="shopsim-cs", agent_version="v0",
+                           model=args.model, system_prompt=env.system_prompt)
+    approvals = 0
+    while approvals < 3:
+        st = fold(await store.load(rid))
+        if st.status != "waiting_approval":
+            break
+        await kernel.approve(rid, granted=True, note="人工演示自动批准")
+        await kernel.resume(rid)
+        approvals += 1
+    await llm.close()
+    st = fold(await store.load(rid))
+    out = env.evaluate()
+    print(f"run_id={rid} status={st.status} success={out.success} steps={st.step} "
+          f"tokens={st.tokens_used} cost={st.cost_usd:.6f}")
+    if not out.success:
+        print(f"failed_checks={json.dumps(out.detail['failed'], ensure_ascii=False)}")
+    print(f"数据库快照：{env.db_path}（可用 helm show 查看轨迹）")
+    env.close()
+    return 0 if out.success else 2
+
+
+async def _skills_ci(args: argparse.Namespace) -> int:
+    from .skills.registry import build_known_tools, ci_check_skill
+
+    path = Path(args.skill)
+    if path.is_dir():
+        path = path / "SKILL.md"
+    out = ci_check_skill(path, known_tools=build_known_tools(), run_regression=not args.no_regression)
+    print(json.dumps(out["details"], ensure_ascii=False, indent=2))
+    if out["ok"]:
+        print("准出通过")
+        return 0
+    print("准出被拒绝：")
+    for r in out["reasons"]:
+        print(" -", r)
+    return 1
+
+
+async def _release(args: argparse.Namespace) -> int:
+    """保留集唯一入口：写访问日志 → 授权跑 holdout 评测。"""
+    from .evolve.splits import ReleaseRunner
+
+    root = Path(__file__).resolve().parents[2]
+    holdout = root / "src" / "helmsman" / "envs" / "shopsim" / "tasks" / "holdout.jsonl"
+    runner = ReleaseRunner(holdout, Path(args.log), max_reads=args.max_reads)
+    rows = runner.load_holdout(args.purpose, args.variants)
+    print(f"保留集读取已记录（第 {runner.log.count} 次），共 {len(rows)} 个任务：{args.purpose}")
+    if args.eval:
+        import subprocess
+
+        env = dict(os.environ)
+        env["HELM_RELEASE_TOKEN"] = f"release-{runner.log.count}"
+        cmd = [sys.executable, str(root / "scripts" / "run_shopsim_eval.py"), "--split", "holdout",
+               "--repeat", str(args.repeat), "--base-url", args.base_url, "--model", args.model,
+               "--out", args.out, "--raw-log", args.raw_log, "--allow-dirty"]
+        print("执行：", " ".join(cmd))
+        return subprocess.run(cmd, env=env, cwd=root).returncode
+    return 0
+
+
+async def _label(args: argparse.Namespace) -> int:
+    """交互式人工标注：逐条展示失败摘要，选择类别与首错步；可中断续标。"""
+    from .obs.attribution import CATEGORIES, CATEGORY_ZH, LabelStore
+
+    store = LabelStore(args.store)
+    done = store.load()
+    rows = [json.loads(line) for line in Path(args.results).read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    todo = [r for r in rows if not r.get("success", True) and r.get("run_id") not in done]
+    print(f"待标注 {len(todo)} 条（已完成 {len(done)} 条）")
+    for i, r in enumerate(todo):
+        if args.limit and i >= args.limit:
+            break
+        print(f"\n[{i + 1}/{len(todo)}] task={r.get('task_id')} run={r.get('run_id')}")
+        print(f"  未通过检查：{r.get('failed_checks')}")
+        print(f"  失败原因：{r.get('failure_reason')}  步数={r.get('steps')}")
+        for j, c in enumerate(CATEGORIES, 1):
+            print(f"  {j}. {c}（{CATEGORY_ZH[c]}）")
+        try:
+            choice = input("选择类别编号（回车跳过，q 退出）：").strip()
+        except EOFError:
+            break
+        if choice == "q":
+            break
+        if not choice.isdigit() or not (1 <= int(choice) <= len(CATEGORIES)):
+            continue
+        step_raw = input("首错步（回车=未知）：").strip()
+        step = int(step_raw) if step_raw.isdigit() else None
+        note = input("备注（可选）：").strip()
+        store.add(str(r["run_id"]), CATEGORIES[int(choice) - 1], step, note=note)
+        print("已记录")
+    print(f"标注文件：{store.path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="helm", description="Helmsman Agent 运行时 CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -270,6 +382,40 @@ def build_parser() -> argparse.ArgumentParser:
 
     st = sub.add_parser("stats", help="运行统计")
     st.set_defaults(func=_stats)
+
+    ss = sub.add_parser("shopsim", help="跑一个 ShopSim 任务")
+    ss.add_argument("task_id")
+    ss.add_argument("--base-url", default=None)
+    ss.add_argument("--api-key", default="EMPTY")
+    ss.add_argument("--model", default="local-7b")
+    ss.add_argument("--max-steps", type=int, default=16)
+    ss.add_argument("--budget-tokens", type=int, default=48000)
+    ss.add_argument("--timeout", type=float, default=180.0)
+    ss.set_defaults(func=_shopsim)
+
+    ci = sub.add_parser("skills-ci", help="Skill 准出检查")
+    ci.add_argument("skill")
+    ci.add_argument("--no-regression", action="store_true")
+    ci.set_defaults(func=_skills_ci)
+
+    rl = sub.add_parser("release", help="保留集发布评测（唯一入口，会记访问日志）")
+    rl.add_argument("--purpose", required=True)
+    rl.add_argument("--variants", nargs="+", default=["v_current"])
+    rl.add_argument("--log", default="experiments/holdout_access.jsonl")
+    rl.add_argument("--max-reads", type=int, default=2)
+    rl.add_argument("--eval", action="store_true")
+    rl.add_argument("--repeat", type=int, default=1)
+    rl.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
+    rl.add_argument("--model", default="local-7b")
+    rl.add_argument("--out", default="experiments/final/holdout.json")
+    rl.add_argument("--raw-log", default="experiments/final/holdout.jsonl")
+    rl.set_defaults(func=_release)
+
+    lb = sub.add_parser("label", help="人工标注失败轨迹")
+    lb.add_argument("results")
+    lb.add_argument("--store", default="experiments/labels.jsonl")
+    lb.add_argument("--limit", type=int, default=0)
+    lb.set_defaults(func=_label)
     return p
 
 

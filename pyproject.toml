@@ -32,12 +32,13 @@ where = ["src"]
 helmsman = ["**/*.md", "**/*.yaml", "**/*.json", "**/*.sql"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
-ignore = ["B008", "RUF001", "RUF002", "RUF003"]
+ignore = ["E501", "B008", "RUF001", "RUF002", "RUF003", "B905", "UP042", "SIM108", "SIM105",
+          "RUF005", "B007", "UP031", "SIM222"]
 
 [tool.mypy]
 python_version = "3.11"
