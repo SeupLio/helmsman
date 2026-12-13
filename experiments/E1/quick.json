@@ -13,7 +13,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 420.8,
+      "resume_ms": 576.3,
       "resume_rc": 0
     },
     {
@@ -23,7 +23,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 428.0,
+      "resume_ms": 583.2,
       "resume_rc": 0
     },
     {
@@ -33,7 +33,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 433.3,
+      "resume_ms": 558.3,
       "resume_rc": 0
     },
     {
@@ -43,7 +43,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 420.2,
+      "resume_ms": 567.9,
       "resume_rc": 0
     },
     {
@@ -53,7 +53,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 425.3,
+      "resume_ms": 570.7,
       "resume_rc": 0
     },
     {
@@ -63,7 +63,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 439.9,
+      "resume_ms": 561.1,
       "resume_rc": 0
     },
     {
@@ -73,7 +73,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 422.8,
+      "resume_ms": 599.9,
       "resume_rc": 0
     },
     {
@@ -83,7 +83,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 411.4,
+      "resume_ms": 576.3,
       "resume_rc": 0
     },
     {
@@ -93,7 +93,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 422.0,
+      "resume_ms": 549.9,
       "resume_rc": 0
     },
     {
@@ -103,7 +103,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 418.3,
+      "resume_ms": 556.0,
       "resume_rc": 0
     },
     {
@@ -113,7 +113,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 412.0,
+      "resume_ms": 575.0,
       "resume_rc": 0
     },
     {
@@ -123,7 +123,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 419.7,
+      "resume_ms": 565.5,
       "resume_rc": 0
     },
     {
@@ -133,7 +133,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 416.9,
+      "resume_ms": 555.1,
       "resume_rc": 0
     },
     {
@@ -143,7 +143,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 416.0,
+      "resume_ms": 567.1,
       "resume_rc": 0
     },
     {
@@ -153,7 +153,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 416.0,
+      "resume_ms": 552.6,
       "resume_rc": 0
     },
     {
@@ -163,7 +163,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 414.7,
+      "resume_ms": 567.2,
       "resume_rc": 0
     },
     {
@@ -173,7 +173,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 416.8,
+      "resume_ms": 563.3,
       "resume_rc": 0
     },
     {
@@ -183,7 +183,7 @@
       "status": "completed",
       "effects": 3,
       "max_effects_per_key": 1,
-      "resume_ms": 430.5,
+      "resume_ms": 582.7,
       "resume_rc": 0
     },
     {
@@ -193,7 +193,7 @@
       "status": "completed",
       "effects": 2,
       "max_effects_per_key": 1,
-      "resume_ms": 419.1,
+      "resume_ms": 541.4,
       "resume_rc": 0
     }
   ],
@@ -243,11 +243,11 @@
     "scenario": "read+idem_write+compensable"
   },
   "provenance": {
-    "git_commit": "201ef7fa8c357385b2531441a51d1fd27868eea5",
+    "git_commit": "b3ce8e1e23a5c52b0ba4dffe795300cd9e8f01a2",
     "dirty": false,
     "seed": 0,
     "config_hash": "e316504a3ecfe156",
-    "created_at": "2026-12-13T11:20:03.096525+00:00",
+    "created_at": "2026-12-13T11:25:12.295398+00:00",
     "command": "scripts/crash_inject.py --boundaries 20 --seed 0 --out experiments/E1/quick.json"
   }
 }

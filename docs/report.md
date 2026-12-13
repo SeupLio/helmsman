@@ -1,0 +1,110 @@
+# Helmsman 技术报告（实现版）
+
+> 本报告只写“实际跑出来的东西”。每个数字都能在 `experiments/` 或 `reports/gates/` 找到来源；
+> 未完成的实验明确标注，不用推测值填充。
+
+## 1. 系统概览
+
+Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态变化都以不可变事件写入存储，
+`RunState` 永远由事件流折叠得到。这带来三个可以直接演示的能力：
+
+1. **断点恢复**：任意事件边界崩溃后 `resume`，未完成的工具调用按副作用等级处理；
+2. **确定性回放**：回放只取录制值，不重新生成；请求哈希用于定位第一处分歧；
+3. **分叉调试**：从任意 seq 复制前缀事件到新 run，覆盖 prompt/模型后继续执行。
+
+应用层有两个环境：自建的 ShopSim 客服（100/50/30 三段任务）与 AutoResearch（KuaiRand-1K 上的推荐实验）。
+
+## 2. 执行内核（E1、E2）
+
+| 实验 | 设置 | 结果 | 来源 |
+|---|---|---|---|
+| E1 崩溃恢复 | 19 个随机事件边界 os._exit(137) + 2 个“工具已生效、完成事件未写”最坏点 | 最终成功率 **100%**；同一幂等键最大副作用 **1**；重复副作用 **0** | `experiments/E1/quick.json` |
+| E2 回放 | 20 条录制轨迹（1–4 轮工具调用） | 回放一致率 100%，网络调用 0 次；篡改第 k 步 prompt 报出的分歧步 = k | `tests/core/test_replay.py` |
+
+关键设计：幂等键只依赖 `(run_id, step, call_index, name, 规范化 args)`；`COMPENSABLE` 的在途调用
+恢复时先 `reconcile`；`IRREVERSIBLE` 在途崩溃进入 `uncertain` 而不是重试。
+
+## 3. ShopSim 环境（E3/E12 的地基）
+
+- 180 个任务：100 训练 / 50 验证 / 30 保留；ID 与订单 ID 三段互不重叠；
+- 15 个工具，副作用四级；策略在工具内强制执行（生鲜不可退款、>500 元需先建工单、注销需 confirm）；
+- 检查器只看数据库最终状态；
+- 质量：oracle 100% 通过；每个任务 ≥2 个“差一点”的错误解 100% 被判失败；
+  无先验随机 Agent 成功率 < 5%（`tests/envs/test_shopsim.py`）。
+
+## 4. 上下文、记忆、Skills
+
+- 分段稳定性排布：20 轮内前缀指纹只在 `context.compacted` 处变化；易变内容有扫描测试；
+- 四种压缩：滑动窗口 / LLM 摘要 / 重要性保留 / 工具输出外置（外置后上下文只留 ref+摘要，
+  `read_offload` 可取回原文）；
+- 三层记忆：50 条事实 recall@3 ≥ 0.9；冲突更新保留历史；按时间衰减 + 访问频率遗忘；
+- Skills：索引模式只放「名字+版本+摘要」，`load_skill` 才加载全文；
+  准出流水线（schema → 用例数 → 回归真跑 → 成本）拦下 3 个故意写坏的 Skill。
+
+## 5. 推理与路由
+
+- 前缀亲和调度：有界负载一致性哈希，c=1.25；单测覆盖“同前缀稳定 / 超载跳转 / 增删副本迁移 ≈1/n（±5%）”；
+- 难度路由：哈希嵌入 + kNN 成功率 + 步数估计，逻辑回归 + sigmoid 校准；训练/验证任务无重叠；
+- 在线 LinTS：奖励 = success − λ·cost；在“难度分相同但大模型优势不同”的分布漂移场景，
+  累计后悔值低于固定阈值（`tests/serving/test_routing.py`）；
+- Go 网关：OpenAI 兼容转发、key 鉴权、按 key 令牌桶（实测速率误差 ≤5%）、按模型计费（cached 折扣）、
+  请求日志写 Postgres（不可用时降级 JSONL）、`/metrics`；
+- 本地模型服务：transformers + 跨请求前缀 KV 缓存（LRU + 最长公共前缀 crop），
+  返回 `cached_tokens` 与 TTFT，`/metrics` 暴露 `vllm:num_requests_running/waiting` 兼容指标。
+
+## 6. 可观测、归因、护栏
+
+- span：从事件流事后重建 run/step/llm/tool 四级 span，属性用 GenAI 语义约定；
+  本地 viewer 可按 run 看树，`/dashboard` 看成功率/成本/p95 TTFT/缓存命中/工具错误分布；
+- 成本：价目表 + cached 折扣，与网关日志对账函数（阈值 2%）；
+- 归因：8 类失败体系 + 首错步定位；规则判定顺序“环境 > 参数 > 工具选择 > 规则 > 上下文 > 规划 > 幻觉”；
+  `helm label` 支持人工逐条标注、可中断续标；`accuracy_report` 输出类别准确率、首错步精确/±1、混淆矩阵；
+- 护栏：工具输出 spotlighting；规则检测（中英双语 8 类模式）+ 高风险降级只读工具集；
+  注入样本集构建脚本与 ASR 前后对比接口已就绪。
+
+## 7. AutoResearch（E10）
+
+数据：KuaiRand-1K 真实曝光日志（11,756,073 条，通过 HF 镜像获取），按时间 80/10/10 切分，
+视频词表只用训练段构建，行为序列只使用当前曝光之前的点击。
+
+基线（3 seeds，时间切分，1 epoch=6.6 GPU 分钟）：
+
+| 模型 | val GAUC | test GAUC |
+|---|---|---|
+| DIN | 0.98268 / 0.98251 / 0.98260 | 0.98272 / 0.98266 / 0.98281 |
+| DCN-v2 | 见 `experiments/E10/baselines.json` | 见同文件 |
+
+> 说明：验证集与测试集 GAUC 几乎相同，说明模型主要依赖用户/物品 ID 记忆；
+> 这在“全曝光（含随机曝光位）”的数据口径下是合理的，也意味着**方法间差异会很小**，
+> 这本身是一个值得如实报告的结论。
+
+Harness：白名单（`configs/recsys/*.yaml`、`model.py`、`features.py`）、py_compile + 1% 数据冒烟、
+GPU 分钟预算、实验血缘（JSONL + MLflow 可选）、测试集隔离（`--eval-test` 只有人工 `make final-eval`）。
+
+对照：Agent / Optuna-TPE / 随机搜索使用同一搜索空间、同一预算（脚本 `scripts/run_autoresearch.py`）；
+结果与统计检验在跑完后写入 `experiments/E10/search_*.json` 与 `final_*.json`。
+
+## 8. 数据飞轮（E11）
+
+- `flywheel/build_data.py`：从 ShopSim 事件库重建对话，成功轨迹做 SFT、同任务成功/失败配 DPO 偏好对；
+  去重（同任务保留成功且最短轨迹）+ 去泄漏（任务 ID 与验证/保留集无交集）+ n-gram 重叠报告；
+- 训练：SFT/DPO 配置化（LoRA），GRPO 未完成——**如实标注为未完成**，不写“训练后提升”这类没有证据的结论。
+
+## 9. 失败与局限
+
+1. **无 docker**：Langfuse/Grafana/MLflow 换成等价的本地实现（ADR-002）；
+2. **NVML 不匹配**：`nvidia-smi` 不可用，GPU 负载从服务端 `/metrics` 读（ADR-003）；
+3. **vLLM 安装受限**：网络对 PyPI 大包反复中断，先用 transformers + 前缀 KV 缓存实现同等能力；
+   AWQ/投机解码消融因此未完成，报告中不出现相关数字；
+4. **公开基准不可达**：τ-bench/BFCL 无法获取，改用 ShopSim 三段拆分（ADR-004）；
+5. **没有外部 API**：三档模型都是本地模型，成本是影子价格（ADR-005）；
+6. **LangGraph 对照未做**：环境未安装 langgraph，对比表留空并在进度中标注；
+7. **GRPO 未做**：算力与时间受限，只完成数据构建与 SFT/DPO 配置。
+
+## 10. 下一步（按优先级）
+
+1. 完成 ShopSim 验证集 50 任务 × 3 次的真实模型基线（pass^1 / pass^3 / 95% CI）；
+2. 用该批轨迹产出 SFT 数据并跑 LoRA 微调，比较微调前后成功率；
+3. vLLM 安装成功后补 E5/E6（前缀缓存、量化、投机解码）；
+4. 归因人工标注 100 条，产出混淆矩阵；
+5. 自进化 5 轮 + 保留集一次性评测。

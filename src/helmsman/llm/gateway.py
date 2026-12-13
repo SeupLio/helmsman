@@ -75,7 +75,7 @@ def _parse_tool_calls(raw: list[dict[str, Any]]) -> list[ToolCallOut]:
             args = json.loads(s) if isinstance(s, str) else dict(s)
             if not isinstance(args, dict):
                 raise ValueError("arguments must be an object")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             err = f"{type(e).__name__}: {e}"
         out.append(ToolCallOut(id=c.get("id", ""), name=fn.get("name", ""), arguments=args,
                                raw_arguments=s if err else None, parse_error=err))

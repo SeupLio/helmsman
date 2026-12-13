@@ -135,7 +135,7 @@ class Compactor:
         try:
             resp = await self.llm.complete(req)
             return (resp.content or "").strip() or self._window_summary(messages, base, cut)
-        except Exception:  # noqa: BLE001
+        except Exception:
             return self._window_summary(messages, base, cut)
 
     def _offload_tool_outputs(self, base: int, tail: list[dict[str, Any]],

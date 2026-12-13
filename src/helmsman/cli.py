@@ -11,7 +11,6 @@ import json
 import os
 import sys
 import uuid
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +23,7 @@ from .core.kernel import Kernel, KernelConfig
 from .core.replay import ReplayEngine
 from .core.state import fold
 from .envs.demo import EffectLedger, make_tools, scripted
-from .llm.gateway import LLMResponse, OpenAICompatClient, ScriptedLLM, ToolCallOut
+from .llm.gateway import LLMResponse, OpenAICompatClient, ScriptedLLM
 from .tools.registry import ToolRegistry
 
 

@@ -1,8 +1,6 @@
 """Saga 补偿栈测试（DESIGN 里的 core/saga.py 由 CLI 演示与测试使用）。"""
 from __future__ import annotations
 
-import asyncio
-
 from helmsman.core.saga import Compensation, CompensationStack
 
 

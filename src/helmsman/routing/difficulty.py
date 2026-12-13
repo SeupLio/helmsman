@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import hashlib
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -106,8 +105,8 @@ class TrainedRouter:
 
 def train_router(samples: list[tuple[TaskFeatures, bool]], tiers: tuple[str, str] = ("local-7b", "frontier-api"),
                  seed: int = 0) -> TrainedRouter:
-    from sklearn.linear_model import LogisticRegression
     from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.linear_model import LogisticRegression
 
     X = np.vstack([f.vector() for f, _ in samples])
     y = np.asarray([1 if ok else 0 for _, ok in samples])
@@ -115,7 +114,7 @@ def train_router(samples: list[tuple[TaskFeatures, bool]], tiers: tuple[str, str
     try:
         model = CalibratedClassifierCV(base, method="sigmoid", cv=3)
         model.fit(X, y)
-    except Exception:  # noqa: BLE001  样本太少时退化为未校准
+    except Exception:
         base.fit(X, y)
         model = base
     return TrainedRouter(model=model, feature_dim=X.shape[1], tiers=tiers)
@@ -129,7 +128,7 @@ def pareto_sweep(router: TrainedRouter, samples: list[tuple[TaskFeatures, bool]]
     p = router.p_success(X)
     small, big = router.tiers
     # 小模型成功率按标签估计，大模型按 1.0 估计（可被真实记录覆盖）
-    small_rate = float(np.mean([ok for _, ok in samples])) if samples else 0.0
+    float(np.mean([ok for _, ok in samples])) if samples else 0.0
     points = []
     for t in thresholds:
         use_small = p >= t

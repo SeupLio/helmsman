@@ -18,7 +18,6 @@ import subprocess
 import sys
 import time
 
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
 PIDS = RUNS / "pids.json"
@@ -101,7 +100,7 @@ def cmd_health() -> int:
         srv = pgserver.get_server(str(RUNS / "pgdata"), cleanup_mode=None)
         out = srv.psql("SELECT 1;")
         print(f"[health] postgres: ok ({out.strip().splitlines()[-1]})")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         ok = False
         print(f"[health] postgres: FAIL {e}")
     # 观测台
@@ -111,7 +110,7 @@ def cmd_health() -> int:
         r = httpx.get(f"http://127.0.0.1:{OBS_PORT}/healthz", timeout=3)
         print(f"[health] observability: {r.status_code} {r.text[:80]}")
         ok = ok and r.status_code == 200
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         ok = False
         print(f"[health] observability: FAIL {e}")
     # 网关二进制

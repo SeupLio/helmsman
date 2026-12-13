@@ -5,12 +5,10 @@ import pathlib
 
 import pytest
 
-from helmsman.core.state import fold
 from helmsman.core.store import SQLiteEventStore
-from helmsman.obs.attribution import (accuracy_report, attribute, build_trajectory_summary)
+from helmsman.obs.attribution import accuracy_report, attribute, build_trajectory_summary
 from helmsman.obs.cost import ledger_from_events, reconcile_with_gateway
-from helmsman.obs.guard import (GuardedRegistry, InjectionDetector, strip_instructions,
-                                spotlight)
+from helmsman.obs.guard import GuardedRegistry, InjectionDetector, spotlight, strip_instructions
 from helmsman.obs.tracing import TraceStore, build_spans
 from helmsman.tools.registry import ToolRegistry
 from tests.support import EffectLedger, build_kernel, make_tools, scripted

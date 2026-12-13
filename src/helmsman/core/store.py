@@ -11,7 +11,7 @@ import json
 import sqlite3
 import threading
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
@@ -239,7 +239,7 @@ class SQLiteEventStore:
                 "INSERT INTO runs(run_id,parent_run_id,forked_at_seq,agent_name,agent_version,status,created_at)"
                 " VALUES (?,?,?,?,?,?,?)",
                 (str(run_id), str(parent_run_id) if parent_run_id else None, forked_at_seq,
-                 agent_name, agent_version, "running", datetime.now(timezone.utc).isoformat()))
+                 agent_name, agent_version, "running", datetime.now(UTC).isoformat()))
             self._db.commit()
 
     async def append(self, run_id: UUID, expected_next_seq: int, events: list[Event]) -> int:
@@ -281,7 +281,7 @@ class SQLiteEventStore:
                 "INSERT INTO runs(run_id,parent_run_id,forked_at_seq,agent_name,agent_version,status,created_at)"
                 " VALUES (?,?,?,?,?,?,?)",
                 (str(new_id), str(run_id), at_seq, row[0], agent_version, "running",
-                 datetime.now(timezone.utc).isoformat()))
+                 datetime.now(UTC).isoformat()))
             self._db.execute(
                 "INSERT INTO events(run_id,seq,type,payload,idem_key,created_at)"
                 " SELECT ?,seq,type,payload,idem_key,created_at FROM events WHERE run_id=? AND seq<=?",

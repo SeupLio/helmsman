@@ -81,7 +81,7 @@ python scripts/run_autoresearch.py --method agent --budget-min 12
 2. **回放不重新生成**：回放只取录制的 LLM 响应，用请求哈希定位第一处分歧；
    时钟与随机数全部通过可注入 `Clock/Rng` 记录为事件。见 `core/replay.py`、`core/clock.py`。
 3. **分叉调试**：从任意 seq 复制前缀事件到新 run，可覆盖 prompt/模型后继续执行；
-   父子 run 事件完全独立。见 `core/store.php`（`fork`）与 `tests/core/test_fork.py`。
+   父子 run 事件完全独立。见 `core/store.py`（`fork`）与 `tests/core/test_fork.py`。
 4. **缓存友好**：上下文按稳定性从高到低分段，前缀指纹只在压缩点变化；
    多副本按“有界负载一致性哈希”做前缀亲和，超载时顺环跳转。见 `context/assembler.py`、`serving/prefix_router.py`。
 5. **自进化不过拟合**：训练/验证/保留三拆；配对 bootstrap 显著 + 回归集退化 ≤1pp 才晋升；

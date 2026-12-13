@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import json
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 from ..context.assembler import ContextAssembler
@@ -88,7 +88,7 @@ class SubagentHost:
                     max_steps: int = 8, budget_tokens: int = 12000,
                     model: str = "") -> SubagentResult:
         parent_id = await self._parent_run_id()
-        await self.parent._emit(parent_id, EventType.SUBAGENT_SPAWNED,  # noqa: SLF001
+        await self.parent._emit(parent_id, EventType.SUBAGENT_SPAWNED,
                                 {"task": task, "agent_name": agent_name, "tools": tools.names})
         child = Kernel(self.store, llm, tools, ContextAssembler(),
                        KernelConfig(max_steps=max_steps, budget_tokens=budget_tokens),
@@ -100,7 +100,7 @@ class SubagentHost:
                                   state.failure_reason)
         payload = {"child_run_id": str(child_id), "summary": summary, "status": state.status,
                    "steps": state.step, "tool_calls": state.tool_calls, "tokens": state.tokens_used}
-        await self.parent._emit(parent_id, EventType.SUBAGENT_RETURNED, payload)  # noqa: SLF001
+        await self.parent._emit(parent_id, EventType.SUBAGENT_RETURNED, payload)
         return SubagentResult(child_run_id=str(child_id), status=state.status, summary=summary,
                               steps=state.step, tool_calls=state.tool_calls, tokens=state.tokens_used)
 

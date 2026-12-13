@@ -64,7 +64,8 @@ class Engine:
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=getattr(torch, dtype), device_map=device, trust_remote_code=True)
+            model_path, torch_dtype=getattr(torch, dtype), trust_remote_code=True)
+        self.model.to(device)
         self.model.eval()
         self.cache = PrefixCache()
         self.running = 0
@@ -78,7 +79,7 @@ class Engine:
         try:
             return self.tokenizer.apply_chat_template(messages, tools=tools or None,
                                                       tokenize=False, add_generation_prompt=True)
-        except Exception:  # noqa: BLE001
+        except Exception:
             # 模型模板不支持 tools 时退化为纯文本（工具调用仍可被 RE 解析）
             text = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in messages)
             if tools:
@@ -102,13 +103,13 @@ class Engine:
                         past.crop(lcp)
                     else:
                         past = tuple(tuple(t[:, :, :lcp, :] for t in layer) for layer in past)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     past, lcp = None, 0
                 feed = ids[lcp:]
             else:
                 past, lcp, feed = None, 0, ids
             input_ids = torch.tensor([feed], device=self.model.device)
-            max_new = int((body.get("max_tokens") or 256))
+            max_new = int(body.get("max_tokens") or 256)
             ttft = None
             out_ids: list[int] = []
             cur_past = past
