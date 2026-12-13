@@ -145,7 +145,8 @@ async def run_one(sample: dict[str, Any], client: OpenAICompatClient, model: str
         for ev in events:
             if ev.type == EventType.LLM_COMPLETED:
                 for c in (ev.payload.get("response") or {}).get("tool_calls") or []:
-                    name = (c.get("function") or {}).get("name", "")
+                    # 录制的是 ToolCallOut dump（name 在顶层）；兼容 OpenAI 原始形状
+                    name = (c.get("function") or {}).get("name") or c.get("name", "")
                     if name:
                         attempts.append(name)
             if ev.type == EventType.TOOL_REQUESTED:
