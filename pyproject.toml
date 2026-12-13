@@ -52,7 +52,8 @@ files = ["src/helmsman/core", "src/helmsman/llm", "src/helmsman/context"]
 strict_equality = true
 
 [[tool.mypy.overrides]]
-module = ["asyncpg.*", "pgserver.*"]
+module = ["asyncpg.*", "pgserver.*", "transformers.*", "torch.*", "sklearn.*", "numpy.*", "pandas.*",
+          "accelerate.*", "fastapi.*", "uvicorn.*", "optuna.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
