@@ -14,7 +14,7 @@ import asyncio
 import contextlib
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -46,6 +46,8 @@ class KernelConfig:
     crash_after_seq: int | None = None
     crash_mode: Literal["raise", "exit"] = "raise"
     clock_seed: int = 0
+    # 透传给 OpenAI 兼容端点的额外请求参数（如 chat_template_kwargs）
+    extra_params: dict[str, Any] = field(default_factory=dict)
 
 
 class Kernel:
@@ -156,6 +158,7 @@ class Kernel:
             params["seed"] = self.cfg.clock_seed + state.llm_call_index
         if self.cfg.max_tokens:
             params["max_tokens"] = self.cfg.max_tokens
+        params.update(self.cfg.extra_params)
         req = LLMRequest(model=state.model, messages=ctx.messages, tools=tools, params=params,
                          call_index=state.llm_call_index, run_id=run_id)
         await self._emit(run_id, EventType.LLM_REQUESTED, {

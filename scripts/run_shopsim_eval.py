@@ -34,12 +34,14 @@ from helmsman.provenance import write_result  # noqa: E402
 
 async def run_one(task: Task, client: OpenAICompatClient, model: str, db_path: pathlib.Path,
                   max_steps: int, budget_tokens: int, sem: asyncio.Semaphore,
-                  temperature: float = 0.0, seed: int = 0) -> dict[str, Any]:
+                  temperature: float = 0.0, seed: int = 0,
+                  extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
     async with sem:
         env = ShopSimEnv(task, workdir=db_path.parent)
         store = SQLiteEventStore(str(db_path / f"{task.id}_{uuid.uuid4().hex[:6]}.db"))
         cfg = KernelConfig(max_steps=max_steps, budget_tokens=budget_tokens, temperature=temperature,
-                           max_tokens=512, budget_cost_usd=1.0, clock_seed=seed)
+                           max_tokens=512, budget_cost_usd=1.0, clock_seed=seed,
+                           extra_params=extra_params or {})
         kernel = Kernel(store, client, env.registry, ContextAssembler(), cfg,
                         workdir=db_path, agent_hooks=None)
         t0 = time.perf_counter()
@@ -82,7 +84,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     for rep in range(args.repeat):
         recs = await asyncio.gather(*[
             run_one(t, client, args.model, outdir, args.max_steps, args.budget_tokens, sem,
-                    temperature=args.temperature, seed=args.seed + rep)
+                    temperature=args.temperature, seed=args.seed + rep,
+                    extra_params=args.extra_params_parsed)
             for t in tasks])
         for r in recs:
             r["repeat"] = rep
@@ -130,7 +133,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     config = {"split": args.split, "model": args.model, "base_url": args.base_url,
               "repeat": args.repeat, "max_steps": args.max_steps, "limit": args.limit,
               "temperature": args.temperature, "concurrency": args.concurrency,
-              "budget_tokens": args.budget_tokens, "seed": args.seed}
+              "budget_tokens": args.budget_tokens, "seed": args.seed,
+              "extra_params": args.extra_params_parsed}
     raw_path = pathlib.Path(args.raw_log)
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     with raw_path.open("w", encoding="utf-8") as f:
@@ -157,12 +161,15 @@ def main() -> None:
     ap.add_argument("--temperature", type=float, default=0.0,
                     help="采样温度；训练数据构建用 0.7 提高轨迹多样性（飞轮需要成功/失败配对）")
     ap.add_argument("--seed", type=int, default=0, help="基础随机种子；第 k 次重复用 seed+k")
+    ap.add_argument("--extra-params", default="{}",
+                    help='透传给端点的额外请求参数 JSON，如 \'{"chat_template_kwargs": {"enable_thinking": false}}\'')
     ap.add_argument("--timeout", type=float, default=180.0)
     ap.add_argument("--workdir", default="runs/shopsim_eval")
     ap.add_argument("--out", default="experiments/E_baseline/shopsim_val.json")
     ap.add_argument("--raw-log", default="experiments/E_baseline/shopsim_val.jsonl")
     ap.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
+    args.extra_params_parsed = json.loads(args.extra_params) if args.extra_params else {}
     asyncio.run(main_async(args))
 
 

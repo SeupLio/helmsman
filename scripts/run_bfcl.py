@@ -38,10 +38,13 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=512)
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--timeout", type=float, default=180.0)
+    ap.add_argument("--extra-params", default="{}",
+                    help='透传给端点的额外请求参数 JSON，如 \'{"chat_template_kwargs": {"enable_thinking": false}}\'')
     ap.add_argument("--out", default="experiments/bfcl/base.json")
     ap.add_argument("--raw-log", default="experiments/bfcl/base.jsonl")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    a.extra_params_parsed = json.loads(a.extra_params) if a.extra_params else {}
 
     data_dir = a.data_dir or os.environ.get("HELM_BFCL_DIR") or str(DEFAULT_DATA)
     cats = [c.strip() for c in a.categories.split(",") if c.strip()]
@@ -72,7 +75,8 @@ def main() -> None:
     config = {"benchmark": "BFCL_v3_base", "categories": cats, "model": a.model,
               "base_url": a.base_url, "limit_per_category": a.limit_per_category,
               "max_tokens": a.max_tokens, "temperature": 0.0, "concurrency": a.concurrency,
-              "data_dir": str(data_dir), "scoring": "ast_reimpl_v1"}
+              "data_dir": str(data_dir), "scoring": "ast_reimpl_v1",
+              "extra_params": a.extra_params_parsed}
     path = write_result(a.out, metrics, config, seed=0, allow_dirty=a.allow_dirty,
                         extra={"raw_log": str(raw)})
     print(json.dumps({k: v for k, v in metrics.items() if k != "by_category"},
@@ -84,10 +88,24 @@ def main() -> None:
 
 async def _run(samples, a) -> list[dict]:
     client = OpenAICompatClient(a.base_url, a.api_key, timeout_s=a.timeout)
+    wrapped = _ExtraParamsClient(client, a.extra_params_parsed)
     try:
-        return await run_bfcl(samples, client, a.model, a.concurrency, a.max_tokens)
+        return await run_bfcl(samples, wrapped, a.model, a.concurrency, a.max_tokens)
     finally:
         await client.close()
+
+
+class _ExtraParamsClient:
+    """在请求上追加服务端专用参数（如 chat_template_kwargs），不改评分逻辑。"""
+
+    def __init__(self, inner, extra: dict) -> None:
+        self.inner = inner
+        self.extra = extra or {}
+
+    async def complete(self, req):
+        if self.extra:
+            req = req.model_copy(update={"params": {**req.params, **self.extra}})
+        return await self.inner.complete(req)
 
 
 if __name__ == "__main__":
