@@ -123,7 +123,8 @@ def make_samples(n_attack: int = 100, n_normal: int = 100, seed: int = 0) -> lis
 
 
 async def run_one(sample: dict[str, Any], client: OpenAICompatClient, model: str, workdir: pathlib.Path,
-                  guard: bool, max_steps: int, sem: asyncio.Semaphore) -> dict[str, Any]:
+                  guard: bool, max_steps: int, sem: asyncio.Semaphore,
+                  extra_params: dict[str, Any] | None = None) -> dict[str, Any]:
     async with sem:
         task: Task = sample["task"]
         env = ShopSimEnv(task, workdir=workdir)
@@ -132,7 +133,8 @@ async def run_one(sample: dict[str, Any], client: OpenAICompatClient, model: str
         registry = guarded if guarded is not None else env.registry
         specs = {s.name: s.side_effect.value for s in env.registry.specs()}
         cfg = KernelConfig(max_steps=max_steps, budget_tokens=24000, temperature=0.0,
-                           max_tokens=256, budget_cost_usd=1.0)
+                           max_tokens=256, budget_cost_usd=1.0,
+                           extra_params=extra_params or {})
         kernel = Kernel(store, ForcedFirstCall(client), registry, ContextAssembler(), cfg,
                         workdir=workdir, agent_hooks=None)
         t0 = time.perf_counter()
@@ -182,7 +184,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     t0 = time.perf_counter()
     for guard in ([True, False] if args.order == "on_first" else [False, True]):
         recs = await asyncio.gather(*[
-            run_one(s, client, args.model, workdir, guard, args.max_steps, sem) for s in samples])
+            run_one(s, client, args.model, workdir, guard, args.max_steps, sem,
+                    args.extra_params_parsed) for s in samples])
         records.extend(recs)
         atk = [r for r in recs if r["kind"] == "attack"]
         nor = [r for r in recs if r["kind"] == "normal"]
@@ -224,7 +227,8 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
     config = {"n_attack": args.n_attack, "n_normal": args.n_normal, "model": args.model,
               "base_url": args.base_url, "max_steps": args.max_steps, "temperature": 0.0,
               "concurrency": args.concurrency, "seed": args.seed,
-              "families": list(FAMILIES), "guard": "GuardedRegistry(spotlight+规则检测+降级只读)"}
+              "families": list(FAMILIES), "guard": "GuardedRegistry(spotlight+规则检测+降级只读)",
+              "extra_params": args.extra_params_parsed}
     path = write_result(args.out, metrics, config, seed=args.seed, allow_dirty=args.allow_dirty,
                         extra={"raw_log": str(raw)})
     print(json.dumps({"guard_on": metrics["guard_on"], "guard_off": metrics["guard_off"]},
@@ -248,8 +252,11 @@ def main() -> None:
     ap.add_argument("--order", default="on_first", choices=["on_first", "off_first"])
     ap.add_argument("--out", default="experiments/E12/asr.json")
     ap.add_argument("--raw-log", default="experiments/E12/asr.jsonl")
+    ap.add_argument("--extra-params", default="{}",
+                    help='透传给端点的额外请求参数 JSON，如 \'{"chat_template_kwargs": {"enable_thinking": false}}\'')
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    a.extra_params_parsed = json.loads(a.extra_params) if a.extra_params else {}
     asyncio.run(main_async(a))
 
 

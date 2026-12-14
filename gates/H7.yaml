@@ -18,6 +18,13 @@ checks:
     path: experiments/E11/build_report.json
     min_bytes: 10
 
+  - id: bench_registry
+    level: l1
+    type: cmd
+    desc: 公开基准数据与评分器哈希锁定（bench/registry.yaml）
+    run: python scripts/check_bench.py
+    timeout: 600
+
 manual:
   - 看训练数据任务 ID 与验证/保留集是否无交集
   - 看训练曲线与保留集成功率（若训练已完成）

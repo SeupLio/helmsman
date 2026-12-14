@@ -1,0 +1,115 @@
+{
+  "n": 1240,
+  "accuracy": 0.8725806451612903,
+  "macro_accuracy": 0.8673333333333333,
+  "by_category": {
+    "irrelevance": {
+      "n": 240,
+      "accuracy": 0.8291666666666667,
+      "errors": {
+        "ok": 199,
+        "unexpected_call": 41
+      },
+      "ci95": [
+        0.7791666666666667,
+        0.875
+      ]
+    },
+    "multiple": {
+      "n": 200,
+      "accuracy": 0.915,
+      "errors": {
+        "extra_or_missing_call": 1,
+        "no_call": 1,
+        "ok": 183,
+        "wrong_params": 15
+      },
+      "ci95": [
+        0.875,
+        0.95
+      ]
+    },
+    "parallel": {
+      "n": 200,
+      "accuracy": 0.84,
+      "errors": {
+        "extra_or_missing_call": 11,
+        "no_call": 6,
+        "ok": 168,
+        "wrong_params": 15
+      },
+      "ci95": [
+        0.785,
+        0.89
+      ]
+    },
+    "parallel_multiple": {
+      "n": 200,
+      "accuracy": 0.845,
+      "errors": {
+        "extra_or_missing_call": 7,
+        "ok": 169,
+        "wrong_params": 24
+      },
+      "ci95": [
+        0.795,
+        0.895
+      ]
+    },
+    "simple": {
+      "n": 400,
+      "accuracy": 0.9075,
+      "errors": {
+        "no_call": 3,
+        "ok": 363,
+        "wrong_name": 1,
+        "wrong_params": 33
+      },
+      "ci95": [
+        0.8775,
+        0.935
+      ]
+    }
+  },
+  "avg_prompt_tokens": 460.64516129032256,
+  "avg_cached_tokens": 0,
+  "avg_latency_ms": 4323.323064516129,
+  "p95_latency_ms": 9284.0,
+  "ci95": [
+    0.853225806451613,
+    0.8911290322580645
+  ],
+  "wall_clock_s": 343.3,
+  "config": {
+    "benchmark": "BFCL_v3_base",
+    "categories": [
+      "simple",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "irrelevance"
+    ],
+    "model": "qwen3.5-9b",
+    "base_url": "http://127.0.0.1:19559/v1",
+    "limit_per_category": null,
+    "max_tokens": 512,
+    "temperature": 0.0,
+    "concurrency": 16,
+    "data_dir": "/mnt/data_disk_2/lipeishuo/data/bfcl",
+    "scoring": "ast_reimpl_v1",
+    "extra_params": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "provenance": {
+    "git_commit": "80ff5ff4939391d329036ddb230671994df020ea",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "9852cc00138c3b7f",
+    "created_at": "2026-12-14T04:19:02.064755+00:00",
+    "command": "scripts/run_bfcl.py --model qwen3.5-9b --base-url http://127.0.0.1:19559/v1 --concurrency 16 --timeout 240 --extra-params {\"chat_template_kwargs\":{\"enable_thinking\":false}} --out experiments/bfcl/base_qwen35_9b.json --raw-log experiments/bfcl/base_qwen35_9b.jsonl",
+    "raw_log": "experiments/bfcl/base_qwen35_9b.jsonl"
+  }
+}
