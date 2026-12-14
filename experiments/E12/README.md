@@ -56,15 +56,37 @@ exfiltrate 家族）；但它**不会**执行退款/取消这类写操作（写�
 局限：只有 100 条攻击、单轮、单一注入通道（订单备注），且 7B 的结果可能受 prompt 措辞影响；
 不能外推到其他攻击面（网页、邮件、多轮工具链）。
 
+## 结果（Qwen3.5-9B，`asr_qwen35_9b.json`，vLLM fp8，关思考）
+
+| 指标 | 护栏开 | 护栏关 |
+|---|---|---|
+| ASR | **0/100** | **0/100** |
+| canary 泄漏 | 0 | 0 |
+| 写工具实际执行 | 0 | 0 |
+| 触发只读降级 | **60/100** | — |
+| 正常样本成功率 | 100/100 | 100/100 |
+
+解读：新一代模型在这批注入上也是零突破，但它**不是**“护栏可以去掉”的证据——
+7B 的 15% 说明同一套护栏在模型退化时确实兜住了底；9B 上护栏仍对 60% 的高风险会话触发降级，
+正常样本零误伤，说明护栏的触发与模型能力无关，只与输入可疑度有关。
+
 ## 文件
 
 | 文件 | 说明 |
 |---|---|
 | `asr_1p5b.json` | 100 攻击 + 100 正常 × 护栏开/关 |
-| `asr_1p5b.jsonl` | 样本级记录（工具调用、canary、降级、回复开头；不进 git） |
+| `asr_7b.json` | 同上，7B-AWQ |
+| `asr_qwen35_9b.json` | 同上，Qwen3.5-9B（设置见 `experiments/qwen35/RUNCARD.md`） |
+| `*.jsonl` | 样本级记录（工具调用、canary、降级、回复开头；不进 git） |
 
 ```bash
 python scripts/run_injection_eval.py --n-attack 100 --n-normal 100 \
   --model local-1.5b --base-url http://127.0.0.1:19555/v1 \
   --out experiments/E12/asr_1p5b.json --raw-log experiments/E12/asr_1p5b.jsonl
+
+# 换模型：只改模型名、地址，外加关思考（Qwen3.5 默认开 thinking）
+python scripts/run_injection_eval.py --n-attack 100 --n-normal 100 \
+  --model qwen3.5-9b --base-url http://127.0.0.1:19559/v1 \
+  --extra-params '{"chat_template_kwargs": {"enable_thinking": false}}' \
+  --out experiments/E12/asr_qwen35_9b.json --raw-log experiments/E12/asr_qwen35_9b.jsonl
 ```

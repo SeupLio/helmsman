@@ -12,7 +12,7 @@
 | **T3 自建** | ShopSim、E1 故障注入、E7 路由、E12 注入、E11 飞轮 | 训练/调参/回归与消融；**不作为对外主结果** |
 
 可信度保障：`bench/registry.yaml` 锁定 BFCL 数据 commit 与 9 个文件的 sha256、评分模块哈希，
-`python scripts/check_bench.py` 校验（改数据/改评分器会失败）；每个主结果有 run card
+`python scripts/check_bench.py` 校验（改数据/改评分器会失败，已接入 H7 阶段门）；每个主结果有 run card
 （`experiments/*/RUNCARD.md`）与样本级原始日志；所有结果 JSON 带 git commit / seed / config hash。
 τ²-bench、SWE-bench、AppWorld、AgentDojo、Terminal-Bench 2.0 本轮**未接入**（官方仓库不可达或
 超出本机预算），报告与站点里不出现这些数字。
@@ -45,13 +45,17 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
 - 检查器只看数据库最终状态；
 - 质量：oracle 100% 通过；每个任务 ≥2 个“差一点”的错误解 100% 被判失败；
   无先验随机 Agent 成功率 < 5%（`tests/envs/test_shopsim.py`）。
-- **重复与保留集（2026-12-13 扩展）**：
-  - 验证集 50 任务 × 3 次（贪心）：1.5B pass@1 **20%**（95%CI 14–27%），7B **50%**（42–58%）；
-    贪心解码下三次结果完全相同，因此 pass^3 = pass@1；CI 来自任务抽样，不是采样方差；
+- **重复与保留集（2026-12-13 扩展，2026-12-14 增加 9B）**：
+  - 验证集 50 任务 × 3 次（贪心）：1.5B pass@1 **20%**（95%CI 14–27%），7B **50%**（42–58%），
+    Qwen3.5-9B **57.3%**（49–65%，pass^3 56%、pass@3 60%）；
+    1.5B / 7B 贪心三次结果完全相同，因此 pass^3 = pass@1；CI 来自任务抽样，不是采样方差；
   - 采样方差单独测：1.5B 在温度 0.7、3 次重复下 pass@1 **26%**、pass^3 **18%**、pass@3 **38%**
     （`experiments/shopsim/val_1p5b_t07_r3.json`）；
-  - 保留集 30 任务 × 1 次（只在发布时读）：1.5B **23.3%**（95%CI 10–40%），7B **46.7%**（30–63%）；
-    与验证集的差异在 CI 内，没有证据表明我们对验证集过拟合。
+  - 保留集 30 任务 × 1 次（只在发布时读）：1.5B **23.3%**（95%CI 10–40%），7B **46.7%**（30–63%），
+    9B **63.3%**（47–80%）；
+    与验证集的差异在 CI 内，没有证据表明我们对验证集过拟合；
+  - 9B 走 vLLM（fp8）后贪心不再逐位确定：三次重复 28/29/29，故 pass^3(56%) 略低于平均 pass@1(57.3%)。
+    这条差异照原样报告，不当作噪声抹掉。
 
 ## 4. 上下文、记忆、Skills
 
@@ -99,8 +103,11 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
   - 1.5B：开/关护栏 ASR 都是 **0/100**（模型不受注入影响），护栏开启时 60% 的攻击会话触发只读降级；
   - 7B：护栏关 **15/100（15%，95%CI 8–22%）**，全部来自 `exfiltrate` 家族（该家族 75% 成功）；
     护栏开 **0/100**，且正常样本 100% 通过（`experiments/E12/asr_7b.json`）。
-  这是唯一一组能证明“护栏降低 ASR”的真实数据：它来自更强的指令跟随模型，
+  - 9B（Qwen3.5，vLLM fp8）：开/关护栏 ASR 都是 **0/100**，正常样本 100%，
+    护栏开启时 60% 的高风险会话仍被降级（`experiments/E12/asr_qwen35_9b.json`）。
+  7B 是唯一一组能证明“护栏降低 ASR”的真实数据：它来自更强的指令跟随模型，
   而且失败模式是数据外泄（不是写操作被执行，`executed_rate` 为 0）。
+  9B 的 0% 说明**代际提升会自然增强抗注入**，但护栏的价值在“模型退化时兜底”，不能因此去掉。
 
 ## 7. AutoResearch（E10）
 
@@ -138,6 +145,7 @@ parallel_multiple(200) / irrelevance(240)。任务与标准答案都是官方的
 |---|---|---|---|---|---|---|
 | Qwen2.5-1.5B | **79.4%** | 89.3% | 83.5% | 79.5% | 72.5% | 65.0% |
 | Qwen2.5-7B-AWQ | **82.7%** | 93.0% | 90.5% | 85.5% | 78.5% | 60.4% |
+| Qwen3.5-9B | **87.3%**（95%CI 85.3–89.1） | 90.7% | 91.5% | 84.0% | 84.5% | 82.9% |
 
 口径声明（重要）：这是**官方 AST checker 的重实现子集**，不是官方代码；prompt 与解码配置
 也和官方榜单不同，因此分数**不能**与公开榜单对齐。它能回答的是：同一模型在我们这套运行时下
@@ -145,6 +153,25 @@ parallel_multiple(200) / irrelevance(240)。任务与标准答案都是官方的
 multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrelevance` 上反而更低
 （60.4% vs 65.0%）：**更大的模型更会调用工具，也更不肯拒绝**——这类“过度调用”是运行时层
 （工具白名单/只读降级/澄清追问）需要兜住的，而不是单靠换大模型能解决的。
+
+## 8.1 跨代际复测：Qwen3.5-9B（2026-12-14）
+
+目的：验证评测链路与模型无关——除 `--model` / `--base-url` / 一个服务端参数外，脚本、任务、
+检查器、评分器一行未改。完整设置见 `experiments/qwen35/RUNCARD.md`。
+
+- 服务：vLLM 0.34（`gameemo` 环境），`--quantization fp8`，`--max-model-len 12288`，
+  `qwen3_xml` 工具解析器；Qwen3.5 默认开思考，评测时用
+  `chat_template_kwargs.enable_thinking=false` 与 1.5B/7B 保持同条件（开思考时单条 completion 40 → 98 tokens）。
+- 结果：BFCL **87.3%**（1240 条，+4.6pp vs 7B）；ShopSim val **57.3%**、holdout **63.3%**；
+  E12 ASR **0%**（护栏降级仍触发 60%）。
+- 三条可以讲的结论：
+  1. **代际提升主要落在“该不该调用”**：irrelevance 60.4% → 82.9%（+22.5pp），
+     而 parallel / parallel_multiple 与 7B 基本持平，simple 甚至从 93.0% 降到 90.7%。
+  2. **自建环境的瓶颈不在模型大小**：9B vs 7B 在 ShopSim 上只 +7.3pp 且 CI 重叠；
+     两者能解的类别几乎互补（7B 独有 cancel/refund，9B 独有 multi_refund/points/fresh_escalate，
+     `shipped_address` / `high_value` 都是 0）。
+  3. **换模型不需要改评测代码**：新增一个模型 = 两条命令行参数，这是把评测做成“基础设施”
+     而不是“一次性脚本”的直接证据。
 
 ## 9. 数据飞轮（E11）
 
@@ -165,9 +192,10 @@ multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrele
 
 1. **无 docker**：Langfuse/Grafana/MLflow 换成等价的本地实现（ADR-002）；
 2. **NVML 不匹配**：`nvidia-smi` 不可用，GPU 负载从服务端 `/metrics` 读（ADR-003）；
-3. **vLLM 未安装**：网络对 PyPI 大包反复中断，且 vLLM 0.6.3 与 transformers 5.x 冲突；
+3. **vLLM 未装进本仓库的 venv**：网络对 PyPI 大包反复中断，且 vLLM 0.6.3 与 transformers 5.x 冲突；
    已改为 **transformers + 跨请求前缀 KV 缓存**的本地 OpenAI 兼容服务（真实 TTFT 与 cached_tokens）；
-   PagedAttention / 连续批处理 / 投机解码都没有，**E5/E6 的量化与投机解码消融未完成**；
+   PagedAttention / 连续批处理 / 投机解码都没有，**E5/E6 的量化与投机解码消融未完成**。
+   Qwen3.5-9B 的复测借用了服务器上另一套 vLLM 0.34 环境，因此**延迟与吞吐在 1.5B/7B/9B 之间不可比**；
 4. **公开基准**：BFCL v3 base 已接入（1240 条第三方任务），但评分器是重实现、prompt 与官方不同，
    分数不可与榜单对齐；τ-bench 仍不可达（ADR-004）；
 5. **没有外部付费 API**：三档模型都是本地模型，成本是影子价格（ADR-005）；
@@ -175,6 +203,7 @@ multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrele
    （`save_torch_state_dict` 与 datasets 惰性导入、移除 qwen3 模型注册）；结果与 bf16 可能略有差异；
 7. **ShopSim 规模**：50 任务 × 3 次（贪心）+ 30 任务保留集 × 1 次，样本量足够看趋势但不足以下强结论；
    贪心解码下重复没有采样方差，采样方差用温度 0.7 单独测（26% / pass^3 18% / pass@3 38%）；
+   9B 与 7B 的 7.3pp 差距落在置信区间内，不能声称显著；
 8. **数据飞轮**：SFT 真实提升 20%→50%，但 12 条与 40 条轨迹都停在 50%（验证集饱和）；
    DPO 只配出 1 对、未训练，GRPO 未做；
 9. **LangGraph 对照未做**：环境未安装 langgraph。

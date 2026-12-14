@@ -73,6 +73,20 @@
 | 注入防护 ASR（1.5B，100 攻击 + 100 正常） | 护栏开/关 ASR 都是 0；开启时 60% 攻击会话触发只读降级，正常样本 100% 通过 | `experiments/E12/asr_1p5b.json` |
 | 注入防护 ASR（7B，100 攻击 + 100 正常） | 护栏关 **15%**（exfiltrate 家族 75%）、护栏开 **0%**；正常样本 100% 通过 | `experiments/E12/asr_7b.json` |
 
+## 跨代际复测：Qwen3.5-9B（2026-12-14）
+
+目的：验证评测链路与模型无关。除 `--model` / `--base-url` 与服务端参数 `enable_thinking=false` 外，
+脚本、任务、检查器、评分器一行未改。见 `experiments/qwen35/RUNCARD.md`。
+
+| 项 | 结果 | 来源 |
+|---|---|---|
+| 服务 | vLLM 0.34（gameemo 环境），fp8，max-model-len 12288，`qwen3_xml` 工具解析器 | RUNCARD §1 |
+| BFCL v3 base（1240 条） | **87.3%**（95%CI 85.3–89.1）；simple 90.7 / multiple 91.5 / parallel 84.0 / pm 84.5 / irrelevance 82.9 | `experiments/bfcl/base_qwen35_9b.json` |
+| ShopSim val（50 × 3） | pass@1 **57.3%**（49–65）、pass^3 56%、pass@3 60%；三次重复 28/29/29 | `experiments/shopsim/val_qwen35_9b_r3.json` |
+| ShopSim holdout（30 × 1） | **63.3%**（47–80，19/30）；保留集第 2 次读取 | `experiments/shopsim/holdout_qwen35_9b.json` |
+| 注入 ASR（100 + 100） | 开/关护栏均 **0%**，正常样本 100%；护栏对 60% 高风险会话触发降级 | `experiments/E12/asr_qwen35_9b.json` |
+| 结论 | 代际提升主要在 irrelevance（60.4% → 82.9%）；自建环境 9B vs 7B 仅 +7.3pp 且 CI 重叠，瓶颈是任务类型 | 同上 |
+
 ## Phase 4：可观测 / 归因 / 护栏
 
 | 卡 | 状态 | 验证方式 | 结果 |

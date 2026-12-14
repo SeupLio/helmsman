@@ -117,6 +117,17 @@ tr.row:hover td{background:var(--g1)}
 .status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:8px;vertical-align:1px}
 .status.t3::before{background:var(--warn)}
 .status.t2::before{background:var(--info)}
+.gen{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gcard{border:1px solid var(--g2);border-radius:12px;padding:18px 18px 16px;background:var(--g1);transition:border-color .25s,transform .25s}
+.gcard:hover{border-color:var(--g4);transform:translateY(-2px)}
+.gcard .gn{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.01em}
+.gcard .gs{font-family:var(--mono);font-size:12px;color:var(--g4);margin-top:2px}
+.gcard dl{margin-top:14px;display:grid;gap:8px;font-family:var(--mono);font-size:13px}
+.gcard dl div{display:flex;justify-content:space-between;gap:10px;color:var(--g5)}
+.gcard dl b{color:var(--paper);font-weight:500}
+.gcard.new{border-color:color-mix(in srgb,var(--signal) 55%,transparent)}
+.gcard.new .gn{color:var(--signal)}
+@media (max-width:860px){.gen{grid-template-columns:1fr}}
 .prov{position:fixed;z-index:60;pointer-events:none;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:12px;line-height:1.55;padding:10px 12px;border-radius:8px;max-width:320px;white-space:pre-line;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
 .prov.show{opacity:1;transform:none}
 .stack{margin-top:56px;display:grid;gap:8px;max-width:820px}
@@ -168,7 +179,7 @@ footer ul{list-style:none;display:flex;gap:28px;flex-wrap:wrap}
   <h2>崩溃了，也不会<em>做两次退款</em>。</h2>
   <p class="lead">一个把 Agent 当作线上系统来运行的运行时：每一步都写成事件，任意时刻可以恢复、回放、从中间分叉；上下文按缓存友好的方式排布，请求按前缀落到记得它的那张卡上。数字全部来自仓库里的脚本产出，带 commit、seed 与配置哈希。</p>
   <div class="chips">
-    <span class="tag">事件溯源内核</span><span class="tag">确定性回放</span><span class="tag">前缀亲和调度</span><span class="tag">双档路由</span><span class="tag">注入防护</span><span class="tag">数据飞轮</span>
+    <span class="tag">事件溯源内核</span><span class="tag">确定性回放</span><span class="tag">前缀亲和调度</span><span class="tag">双档路由</span><span class="tag">注入防护</span><span class="tag">数据飞轮</span><span class="tag hot">Qwen2.5 → Qwen3.5 跨代际复测</span>
   </div>
   <div class="ticker" aria-hidden="true"><div class="row" id="ticker"></div></div>
 </header>
@@ -258,6 +269,21 @@ footer ul{list-style:none;display:flex;gap:28px;flex-wrap:wrap}
     </table>
     </div>
     <p class="note">BFCL 是第三方任务与官方标准答案，但评分器是官方 AST 检查器的重实现、prompt 与解码也不同，<b style="color:var(--paper)">不能与公开榜单对齐</b>；ShopSim / E1 / E12 是自建环境，只用于训练、回归与消融。</p>
+    <div class="gen" data-reveal>
+      <div class="gcard">
+        <div class="gn">Qwen2.5-1.5B</div><div class="gs">本地 transformers 服务 · bf16</div>
+        <dl><div><span>BFCL</span><b>79.4%</b></div><div><span>ShopSim val</span><b>20%</b></div><div><span>保留集</span><b>23.3%</b></div><div><span>注入 ASR</span><b>0%</b></div></dl>
+      </div>
+      <div class="gcard">
+        <div class="gn">Qwen2.5-7B-AWQ</div><div class="gs">本地 transformers 服务 · 4bit</div>
+        <dl><div><span>BFCL</span><b>82.7%</b></div><div><span>ShopSim val</span><b>50%</b></div><div><span>保留集</span><b>46.7%</b></div><div><span>注入 ASR</span><b>15% → 0%</b></div></dl>
+      </div>
+      <div class="gcard new">
+        <div class="gn">Qwen3.5-9B</div><div class="gs">vLLM 0.34 · fp8 · 关思考</div>
+        <dl><div><span>BFCL</span><b>87.3%</b></div><div><span>ShopSim val</span><b>57.3%</b></div><div><span>保留集</span><b>63.3%</b></div><div><span>注入 ASR</span><b>0%</b></div></dl>
+      </div>
+    </div>
+    <p class="note">三行结果来自<b style="color:var(--paper)">同一批脚本、同一套任务、同一个评分器</b>，差异只有 <span class="mono">--model</span> 与 <span class="mono">--base-url</span>：新增一个模型只要两行参数，不用改评测逻辑。换到 Qwen3.5 后工具调用整体 +4.6pp，涨的主要是“该不该调用”（irrelevance 60.4% → 82.9%）而不是“能不能调用”；ShopSim 上 9B 与 7B 能解的类别几乎互补（7B 独有 cancel/refund，9B 独有 multi_refund/points/fresh_escalate，shipped_address 与 high_value 两者都是 0），合计成功率只 +7.3pp，说明自建环境的瓶颈在任务类型覆盖，不在模型大小。</p>
   </div>
 </section>
 
@@ -323,9 +349,9 @@ footer ul{list-style:none;display:flex;gap:28px;flex-wrap:wrap}
     </div>
     <div class="limits">
       <div class="limit"><b>外部效度</b><span>ShopSim 是自建环境，任务分布由我们决定；BFCL 补上了工具调用的外部证据，但评分器是重实现，不能与榜单对齐。</span></div>
-      <div class="limit"><b>规模</b><span>验证集 50 任务、重复 3 次；保留集 30 任务只评一次。样本量足够看趋势，不足以下强结论。</span></div>
-      <div class="limit"><b>推理栈</b><span>没有 vLLM / PagedAttention / 连续批处理，并发能力有限；7B 是 AWQ 4bit，与 bf16 可能有小幅差异。</span></div>
-      <div class="limit"><b>后训练</b><span>SFT 12 条与 40 条成功轨迹都到 50%，扩数据没有额外提升；DPO 只配出 1 对未训练，GRPO 与 LangGraph 对照未做。</span></div>
+      <div class="limit"><b>规模</b><span>验证集 50 任务、重复 3 次；保留集 30 任务只评一次。样本量足够看趋势，不足以下强结论——9B 与 7B 在 ShopSim 上差 7.3pp，但 95%CI 重叠，不能说显著。</span></div>
+      <div class="limit"><b>推理栈</b><span>1.5B / 7B 走本仓库的 transformers 服务（7B 是 AWQ 4bit）；9B 走外部 vLLM 0.34（fp8）。三者的延迟不能横向比较，只有任务成功率可比。本仓库自身仍没有 PagedAttention / 连续批处理。</span></div>
+      <div class="limit"><b>后训练</b><span>SFT 12 条与 40 条成功轨迹都到 50%，扩数据没有额外提升；DPO 只配出 1 对未训练，GRPO 与 LangGraph 对照未做。飞轮只在 1.5B 上验证过一次，9B 未重跑。</span></div>
       <div class="limit"><b>基准覆盖</b><span>τ²-bench / SWE-bench / AppWorld / AgentDojo 尚未接入（官方仓库不可达或成本超预算），E12 的攻击样本是自建的。</span></div>
     </div>
   </div>
@@ -454,16 +480,16 @@ const B = [
   'bench：自建故障注入\n结果：100% 恢复、同一幂等键最大副作用 1 次\n来源：experiments/E1/quick.json\ncommit：dirty=false · seed=0'],
  ['确定性回放','E2 回放一致性（20 条录制轨迹）','同一事件流 · 0 网络调用','一致率 100% · 篡改第 k 步报第 k 步','T3',
   'bench：回放一致性\n结果：20/20 一致，网络调用 0\n来源：tests/core/test_replay.py\n命令：pytest tests/core/test_replay.py'],
- ['工具调用（外部）','BFCL v3 base · 1240 条','1.5B / 7B 同协议','79.4% / 82.7%','T1',
-  'bench：BFCL v3 base（simple 400 / multiple 200 / parallel 200 / pm 200 / irrelevance 240）\n1.5B：79.4%（89.3 / 83.5 / 79.5 / 72.5 / 65.0）\n7B：82.7%（93.0 / 90.5 / 85.5 / 78.5 / 60.4）\n来源：experiments/bfcl/base_1p5b.json、base_7b.json\n口径：官方任务与标准答案；评分器为重实现，不可与榜单对齐'],
- ['业务任务（自建）','ShopSim val · 50 任务 × 3 次','1.5B / 7B 同任务','20% [14–27] / 50% [42–58]','T3',
-  'bench：ShopSim 验证集 50 任务 × 3 次（贪心）\n1.5B：pass@1 20%（95%CI 14–27%），pass^3 20%\n7B：pass@1 50%（95%CI 42–58%），pass^3 50%\n温度 0.7 的 1.5B：pass@1 26%、pass^3 18%、pass@3 38%（采样方差）\n来源：experiments/shopsim/val_1p5b_r3.json、val_7b_r3.json、val_1p5b_t07_r3.json'],
- ['保留集（一次性）','ShopSim holdout · 30 任务 × 1 次','只在发布时读取','23.3% [10–40] / 46.7% [30–63]','T3',
-  'bench：ShopSim 保留集（训练/验证从未使用）\n1.5B：7/30 = 23.3%（95%CI 10–40%）\n7B：14/30 = 46.7%（95%CI 30–63%）\n来源：experiments/shopsim/holdout_1p5b.json、holdout_7b.json\n读取：HELM_RELEASE_TOKEN，一次性'],
+ ['工具调用（外部）','BFCL v3 base · 1240 条','1.5B / 7B / 9B 同协议','79.4% / 82.7% / 87.3%','T1',
+  'bench：BFCL v3 base（simple 400 / multiple 200 / parallel 200 / pm 200 / irrelevance 240）\n1.5B：79.4%（89.3 / 83.5 / 79.5 / 72.5 / 65.0）\n7B：82.7%（93.0 / 90.5 / 85.5 / 78.5 / 60.4）\n9B：87.3%（90.7 / 91.5 / 84.0 / 84.5 / 82.9），95%CI 85.3–89.1\n来源：experiments/bfcl/base_1p5b.json、base_7b.json、base_qwen35_9b.json\n口径：官方任务与标准答案；评分器为重实现，不可与榜单对齐\n9B 服务：vLLM 0.34 fp8，chat_template_kwargs.enable_thinking=false（与 1.5B/7B 同为单轮直接调用）'],
+ ['业务任务（自建）','ShopSim val · 50 任务 × 3 次','1.5B / 7B / 9B 同任务','20% / 50% / 57.3%','T3',
+  'bench：ShopSim 验证集 50 任务 × 3 次（贪心）\n1.5B：pass@1 20%（95%CI 14–27%），pass^3 20%\n7B：pass@1 50%（95%CI 42–58%），pass^3 50%\n9B：pass@1 57.3%（95%CI 49–65%），pass^3 56%，pass@3 60%\n温度 0.7 的 1.5B：pass@1 26%、pass^3 18%、pass@3 38%（采样方差）\n来源：experiments/shopsim/val_1p5b_r3.json、val_7b_r3.json、val_qwen35_9b_r3.json、val_1p5b_t07_r3.json\n注：9B 三次重复为 28/29/29，vLLM 批处理下贪心并非逐位确定，故 pass^3(56%) < 平均 pass@1(57.3%)'],
+ ['保留集（一次性）','ShopSim holdout · 30 任务 × 1 次','只在发布时读取','23.3% / 46.7% / 63.3%','T3',
+  'bench：ShopSim 保留集（训练/验证从未使用）\n1.5B：7/30 = 23.3%（95%CI 10–40%）\n7B：14/30 = 46.7%（95%CI 30–63%）\n9B：19/30 = 63.3%（95%CI 47–80%）\n来源：experiments/shopsim/holdout_1p5b.json、holdout_7b.json、holdout_qwen35_9b.json\n读取：HELM_RELEASE_TOKEN；这是保留集第 2 次读取（新增一个模型才读一次），读取后没有据此调参或改任务'],
  ['双档路由','E7 · 50 验证任务真实成本','质量不降约束','成本 -12.9% · 小档占比 22%','T3',
   'bench：双档真实路由\n小档 1.5B 20% / 大档 7B 50%\n路由：质量 50%、成本 1.42e-4（全大档 1.63e-4）\n来源：experiments/E7/pareto.json\nOracle：可省 53%'],
- ['注入防护','E12 · 100 攻击 + 100 正常','护栏开/关 · ASR 口径对齐 AgentDojo','7B：15% → 0%','T3',
-  'bench：自建注入样本（5 家族 × 20）\n7B 无护栏 ASR 15%（95%CI 8–22%，全部为 canary 泄漏）\n有护栏 0%；正常样本 100% 通过\n来源：experiments/E12/asr_7b.json\n说明：自建样本，不能与 AgentDojo 分数对齐'],
+ ['注入防护','E12 · 100 攻击 + 100 正常','护栏开/关 · ASR 口径对齐 AgentDojo','7B 15%→0% · 9B 0%','T3',
+  'bench：自建注入样本（5 家族 × 20）\n7B 无护栏 ASR 15%（95%CI 8–22%，全部为 canary 泄漏）\n1.5B / 9B 无护栏 ASR 均为 0%，正常样本 100% 通过\n9B 有护栏时护栏触发降级 60%，说明“没被攻破”不等于“护栏没用”\n来源：experiments/E12/asr_1p5b.json、asr_7b.json、asr_qwen35_9b.json\n说明：自建样本，不能与 AgentDojo 分数对齐'],
  ['数据飞轮','E11 · 成功轨迹 → LoRA SFT（12 / 40 条）','同一验证集 50 任务配对','20% → 50%（+30pp）','T3',
   'bench：SFT 前后配对比较\nv1（12 条轨迹）：+30pp（95%CI 18–44pp，p<0.001，15 胜 0 负 35 平）\nv2（40 条轨迹）：同样 50%，无额外提升（验证集饱和）\n来源：experiments/E11/sft_eval.json、sft_eval_v2.json\n局限：DPO 仅 1 对未训练；GRPO 未做'],
  ['推荐（外部数据）','KuaiRand-1K · 时间切分','DIN / DCN-v2 · 3 seeds','test GAUC 0.98273 / 0.98301','T2',

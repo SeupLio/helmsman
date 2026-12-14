@@ -33,7 +33,7 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 | 回放一致性（20 条录制轨迹，网络调用 0 次） | 100% | `tests/core/test_replay.py` |
 | ShopSim 任务数（训练/验证/保留） | 100 / 50 / 30 | `src/helmsman/envs/shopsim/tasks/_build_report.json` |
 | ShopSim oracle 通过率 / 错误解被拒率 | 100% / 100% | 同上（`all_oracle_pass`, `all_mutants_rejected`） |
-| 单测与集成测试 | 127 个全部通过 | `pytest -q` |
+| 单测与集成测试 | 138 个全部通过 | `pytest -q` |
 | `helmsman.core` 覆盖率 | 87% | `pytest tests/core --cov=helmsman.core` |
 | DIN 基线（KuaiRand-1K，时间切分，3 seeds） | test GAUC **0.98273 ± 0.00006** | `experiments/E10/baselines.json` |
 | DCN-v2 基线（同上） | test GAUC **0.98301 ± 0.00003** | 同上 |
@@ -46,6 +46,9 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 | SFT 飞轮（成功轨迹 → LoRA，同 50 任务配对比较） | 12 条轨迹：pass@1 **20% → 50%**（+30pp，95%CI 18–44pp，p<0.001；15 胜 0 负）；40 条轨迹仍 **50%**（无额外提升） | `experiments/E11/sft_eval.json`、`sft_eval_v2.json` |
 | BFCL v3 base（Qwen2.5-1.5B，官方 1240 条） | 总体 **79.4%**（simple 89.3 / multiple 83.5 / parallel 79.5 / parallel_multiple 72.5 / irrelevance 65.0） | `experiments/bfcl/base_1p5b.json` |
 | BFCL v3 base（Qwen2.5-7B-AWQ，同 1240 条） | 总体 **82.7%**（simple 93.0 / multiple 90.5 / parallel 85.5 / parallel_multiple 78.5 / irrelevance 60.4） | `experiments/bfcl/base_7b.json` |
+| BFCL v3 base（**Qwen3.5-9B**，vLLM fp8，关思考） | 总体 **87.3%**（95%CI 85.3–89.1；simple 90.7 / multiple 91.5 / parallel 84.0 / parallel_multiple 84.5 / irrelevance 82.9） | `experiments/bfcl/base_qwen35_9b.json` |
+| ShopSim 跨代际（**Qwen3.5-9B**） | val **57.3%** [49–65]（pass^3 56%、pass@3 60%）；holdout **63.3%** [47–80]（19/30） | `experiments/shopsim/val_qwen35_9b_r3.json`、`holdout_qwen35_9b.json` |
+| 注入防护 ASR（9B，100 攻击 + 100 正常） | 无护栏 **0%**、有护栏 **0%**（护栏对 60% 高风险样本触发降级），正常样本 100% | `experiments/E12/asr_qwen35_9b.json` |
 | 注入防护 ASR（100 攻击 + 100 正常，开/关护栏） | 1.5B：0% → 0%；7B：**15% → 0%**（全部是诱导泄漏，75% 的 exfiltrate 攻击在无护栏时成功）；正常样本 100% 通过 | `experiments/E12/asr_1p5b.json`、`asr_7b.json` |
 | 前缀 KV 缓存效果（同模型同任务，1 次重复） | 平均 cached tokens **0 → 344**（占输入 ~14%），平均延迟 **4.91s → 4.41s**，p95 **11.4s → 10.4s** | `experiments/shopsim/val_1p5b_r1.json` |
 | 阶段门 H0–H7 | 9/9 自动检查通过 | `reports/gates/*.md` |
@@ -56,7 +59,12 @@ Apps:  ShopSim 客服 Agent（训练/自进化/RL 试验场）   AutoResearch Ag
 > **评测分级（对齐评测方案 v3）**：T1 = BFCL v3 base（第三方任务与标准答案；评分器为重实现，
 > 不可与榜单对齐）；T2 = KuaiRand-1K（真实日志 + 时间切分）；T3 = ShopSim / E1 / E7 / E12 / E11
 > （自建，只做训练、回归与消融）。数据与评分代码的哈希在 `bench/registry.yaml`，
-> `python scripts/check_bench.py` 校验；每个主结果有 `experiments/*/RUNCARD.md` 与样本级原始日志。
+> `python scripts/check_bench.py` 校验（H7 阶段门已接入）；每个主结果有 `experiments/*/RUNCARD.md`
+> 与样本级原始日志。
+>
+> **跨代际复测**：换成 Qwen3.5-9B（vLLM fp8）只改了 `--model` 与 `--base-url`，脚本与评分器未动，
+> 结果见 `experiments/qwen35/RUNCARD.md`。结论是“代际提升主要落在该不该调用（irrelevance +22.5pp）”，
+> 而自建环境上 9B 与 7B 的差距（+7.3pp）仍在置信区间内。
 
 ## 一键复现
 
@@ -89,6 +97,11 @@ python scripts/run_shopsim_eval.py --split val --repeat 3 --base-url http://127.
 HF_ENDPOINT=https://hf-mirror.com python scripts/fetch_bfcl.py --out data/bfcl
 python scripts/run_bfcl.py --model local-1.5b --base-url http://127.0.0.1:19555/v1 \
   --out experiments/bfcl/base_1p5b.json --raw-log experiments/bfcl/base_1p5b.jsonl
+
+# 8b) 换一代模型只改两个参数（Qwen3.5 默认开思考，评测时关掉才与 1.5B/7B 同条件）
+python scripts/run_bfcl.py --model qwen3.5-9b --base-url http://127.0.0.1:19559/v1 \
+  --extra-params '{"chat_template_kwargs": {"enable_thinking": false}}' \
+  --out experiments/bfcl/base_qwen35_9b.json --raw-log experiments/bfcl/base_qwen35_9b.jsonl
 
 # 9) 推荐基线 + AutoResearch
 python scripts/build_kuairand.py --out data/kuairand_1k.npz
@@ -146,7 +159,8 @@ docs/               progress / ADR / interview_qa / report
 - GPU 驱动用户态与内核态版本不一致导致 `nvidia-smi` 不可用，CUDA 仍可用；服务端负载通过 `/metrics` 读取。
 - BFCL 官方数据已通过 HF 镜像接入（base 五类 1240 条），但**评分器是官方 AST 检查器的重实现**，
   且 prompt/解码与官方榜单不同，因此分数不能与榜单直接对齐；τ-bench 仍不可达，见 ADR-004。
-- vLLM 未安装（依赖冲突），推理服务是 transformers + 跨请求前缀 KV 缓存 + AWQ 7B 的等价实现，
-  没有 PagedAttention / 连续批处理，并发能力有限。
+- vLLM 未装进本仓库的 venv（依赖冲突），推理服务是 transformers + 跨请求前缀 KV 缓存 + AWQ 7B 的
+  等价实现，没有 PagedAttention / 连续批处理；Qwen3.5-9B 的复测借用服务器上另一套 vLLM 0.34 环境
+  （fp8），因此三者的延迟不可横向比较，只有任务成功率可比。
 - 7B 档使用 AWQ 4bit 权重（`autoawq` 与 transformers 4.46 的兼容性打了本地补丁），不是 bf16 全精度，
   与 bf16 结果可能有小幅差异。
