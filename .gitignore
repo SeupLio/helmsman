@@ -20,6 +20,7 @@ reports/gates/*.md
 runs/
 dist/
 build/
+bin/
 *.egg-info/
 .mlflow/
 mlartifacts/
