@@ -206,6 +206,7 @@ python scripts/compare_paired.py --before-log experiments/shopsim/val_1p5b_base_
 |---|---|---|
 | 崩溃注入恢复（19 个事件边界 + 2 个“工具已生效但未写完成事件”最坏点） | 成功率 100%，重复副作用 0，同一幂等键最大副作用 1 次 | `experiments/E1/quick.json` |
 | 回放一致性（20 条录制轨迹） | 100%，网络调用 0 次 | `tests/core/test_replay.py` |
+| 并发与故障负载（E13） | 16 个 run 并发 320 事件全部落库且 seq 连续（3,217 events/s）；同 run / 同幂等键 8 写者恰好 1 成功、7 个 `ConcurrencyError`；fold 5000 事件 p50 26.8ms；热点路由峰值 1.71× → 1.05×；LLM 5xx 重试成功、4xx 不重试 | `experiments/E13/load.json`、`experiments/E13/RUNCARD.md` |
 | ShopSim 任务与质量 | 180 任务（100/50/30）；oracle 100% 通过、错误解 100% 被拒、随机 Agent <5% | `src/helmsman/envs/shopsim/tasks/_build_report.json` |
 | 前缀 KV 缓存（同模型同任务） | 平均 cached tokens 0 → 344（约 14% 输入），平均延迟 4.91s → 4.41s，p95 11.4s → 10.4s | `experiments/shopsim/val_1p5b.json`、`val_1p5b_r1.json` |
 | ShopSim 验证集（50 × 3，贪心） | 1.5B 20% [14–27]；7B-AWQ 50% [42–58]；Qwen3.5-9B 57.3% [49–65] | `experiments/shopsim/val_*_r3.json` |
@@ -255,10 +256,14 @@ docs/               report（实验报告）/ progress（进度）/ decisions（
 - **环境**：无 docker 权限，Langfuse/Grafana/MLflow 换成等价的本地实现；`nvidia-smi` 因驱动版本不匹配不可用，
   GPU 负载从服务端 `/metrics` 读取。相关取舍见 `docs/decisions/`。
 - **静态检查**：`ruff` 干净；`mypy` 仍有历史遗留报错（集中在 recsys 与 serving 的类型标注），未清理。
+- **存储与并发**：SQLite 只适合单进程/单测/本地开发，跨进程并发必须用 Postgres；E13 验证了真实 Postgres
+  的并发冲突、幂等竞争、fold 延迟与 LLM/DB 故障路径，但未做多机主从切换与长稳压测（见 `docs/deployment.md`）。
 
 ## 文档
 
 - `docs/report.md`：实验报告，含评测分级、每个实验的设置与结果、失败与局限
 - `docs/progress.md`：按阶段记录的任务卡与验证方式
+- `docs/deployment.md`：单机最小部署拓扑、三种运行模式、存储与故障边界
 - `docs/decisions/`：架构决策记录（ADR）
+- `experiments/E13/RUNCARD.md`：负载/并发/故障验证（E13）的完整设置与结果
 - `experiments/qwen35/RUNCARD.md`：跨代际复测的完整设置（模型、服务、命令、结果、可比性边界）

@@ -1,0 +1,230 @@
+{
+  "postgres": {
+    "concurrent_distinct_runs": {
+      "writers": 16,
+      "events_per_run": 20,
+      "total_events": 320,
+      "ok_runs": 16,
+      "errors": [],
+      "all_seq_contiguous": true,
+      "loaded_lengths_ok": true,
+      "wall_s": 0.0995,
+      "throughput_events_s": 3217.5
+    },
+    "same_run_race": {
+      "writers": 8,
+      "successes": 1,
+      "concurrency_errors": 7,
+      "other_errors": [],
+      "stored_events": 1
+    },
+    "idempotency_race": {
+      "writers": 8,
+      "successes": 1,
+      "concurrency_errors": 7,
+      "stored_events": 2,
+      "idem_rows": 1
+    },
+    "same_run_retry": {
+      "writers": 4,
+      "events_per_writer": 25,
+      "conflicts_retried": 225,
+      "final_events": 101,
+      "seq_contiguous": true,
+      "wall_s": 1.0136,
+      "throughput_events_s": 98.7
+    },
+    "fold_latency": {
+      "in_memory": [
+        {
+          "events": 100,
+          "repeats": 15,
+          "p50_ms": 0.084,
+          "p95_ms": 0.217,
+          "max_ms": 0.381
+        },
+        {
+          "events": 500,
+          "repeats": 15,
+          "p50_ms": 1.202,
+          "p95_ms": 1.891,
+          "max_ms": 2.048
+        },
+        {
+          "events": 1000,
+          "repeats": 15,
+          "p50_ms": 7.432,
+          "p95_ms": 8.27,
+          "max_ms": 14.546
+        },
+        {
+          "events": 2000,
+          "repeats": 15,
+          "p50_ms": 11.508,
+          "p95_ms": 14.85,
+          "max_ms": 15.306
+        },
+        {
+          "events": 5000,
+          "repeats": 15,
+          "p50_ms": 26.816,
+          "p95_ms": 29.905,
+          "max_ms": 30.511
+        }
+      ],
+      "postgres_load_2000_events_ms": {
+        "p50": 92.62,
+        "p95": 282.69
+      }
+    },
+    "db_unavailable": {
+      "ok": false,
+      "error": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 1)",
+      "wall_ms": 5.7
+    }
+  },
+  "sqlite": {
+    "same_run_race_same_process": {
+      "writers": 4,
+      "successes": 1,
+      "errors": 3
+    },
+    "closed_store_error": "ProgrammingError",
+    "scope": "单进程内 RLock 串行；跨进程并发请用 Postgres（SQLite 仅单测/本地开发）"
+  },
+  "router": {
+    "requests": 2000,
+    "sessions": 50,
+    "replicas": 4,
+    "hot_session_share": 0.2,
+    "arrival_interval": 0.05,
+    "policies": {
+      "rr": {
+        "policy": "rr",
+        "requests": 2000,
+        "repeat_visits": 1950,
+        "cache_hits": 80,
+        "cache_hit_rate": 0.041,
+        "max_inflight": 14,
+        "mean_replica_max": 13.75,
+        "max_over_mean": 1.018,
+        "per_replica_max": {
+          "r0": 14,
+          "r1": 14,
+          "r2": 14,
+          "r3": 13
+        }
+      },
+      "ch": {
+        "policy": "ch",
+        "requests": 2000,
+        "repeat_visits": 1950,
+        "cache_hits": 1950,
+        "cache_hit_rate": 1.0,
+        "max_inflight": 27,
+        "mean_replica_max": 15.75,
+        "max_over_mean": 1.714,
+        "per_replica_max": {
+          "r0": 10,
+          "r1": 27,
+          "r2": 18,
+          "r3": 8
+        }
+      },
+      "bounded": {
+        "policy": "bounded",
+        "requests": 2000,
+        "repeat_visits": 1950,
+        "cache_hits": 1441,
+        "cache_hit_rate": 0.739,
+        "max_inflight": 15,
+        "mean_replica_max": 14.25,
+        "max_over_mean": 1.053,
+        "per_replica_max": {
+          "r0": 15,
+          "r1": 15,
+          "r2": 15,
+          "r3": 12
+        }
+      }
+    }
+  },
+  "llm_faults": {
+    "retry_then_success": {
+      "ok": true,
+      "error": null,
+      "server_calls": 3,
+      "client_network_calls": 3,
+      "max_retries": 4,
+      "wall_s": 1.693
+    },
+    "always_500": {
+      "ok": false,
+      "error": "RuntimeError: LLM call failed after retries: HTTPStatusError(\"Server error '500 Internal Server Error' for url 'http://127.0.0.1:35347",
+      "server_calls": 2,
+      "client_network_calls": 2,
+      "max_retries": 2,
+      "wall_s": 1.517
+    },
+    "timeout": {
+      "ok": false,
+      "error": "RuntimeError: LLM call failed after retries: ReadTimeout('')",
+      "server_calls": 2,
+      "client_network_calls": 2,
+      "max_retries": 2,
+      "wall_s": 1.691
+    },
+    "bad_request": {
+      "ok": false,
+      "error": "HTTPStatusError: Client error '400 Bad Request' for url 'http://127.0.0.1:35347/v1/chat/completions'\nFor more information check: https://",
+      "server_calls": 1,
+      "client_network_calls": 1,
+      "max_retries": 3,
+      "wall_s": 0.008
+    }
+  },
+  "wall_clock_s": 9.4,
+  "config": {
+    "experiment": "E13_load_concurrency_faults",
+    "postgres": "pgserver / HELM_TEST_DSN（真实 Postgres）",
+    "concurrent_distinct_runs": {
+      "writers": 16,
+      "events_per_run": 20
+    },
+    "same_run_race": {
+      "writers": 8
+    },
+    "same_run_retry": {
+      "writers": 4,
+      "events_per_writer": 25
+    },
+    "fold_sizes": [
+      100,
+      500,
+      1000,
+      2000,
+      5000
+    ],
+    "router": {
+      "requests": 2000,
+      "sessions": 50,
+      "replicas": 4,
+      "hot_share": 0.2
+    },
+    "llm_faults": [
+      "retry_then_success",
+      "always_500",
+      "timeout",
+      "bad_request"
+    ]
+  },
+  "provenance": {
+    "git_commit": "635a1a6ce8a958e29d564614c7a5c3757570a8ca",
+    "dirty": false,
+    "seed": 0,
+    "config_hash": "e19769cc0dd7d257",
+    "created_at": "2026-12-19T09:58:41.464509+00:00",
+    "command": "scripts/run_load_eval.py --out experiments/E13/load.json --seed 0",
+    "raw_log": ""
+  }
+}

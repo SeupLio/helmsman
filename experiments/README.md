@@ -11,9 +11,10 @@
 | E7 | 难度路由与 bandit | ✅ L1 | `tests/serving/test_routing.py` |
 | E8 | 失败归因 | ✅ 规则版 / ⏳ 人工标注 | `src/helmsman/obs/attribution.py` |
 | E9 | 自进化 | ✅ 逻辑 / ⏳ 端到端 | `tests/evolve/` |
-| E10 | AutoResearch | ✅ 基线 / ⏳ 对照 | `experiments/E10/` |
-| E11 | 数据飞轮 | ✅ 数据构建 / ⏳ 训练 | `experiments/E11/README.md` |
-| E12 | 注入防护 | ✅ 单测 / ⏳ 真实模型 ASR | `src/helmsman/obs/guard.py` |
+| E10 | AutoResearch | ✅ 基线 / ⏳ 三方法对照 | `experiments/E10/` |
+| E11 | 数据飞轮 | ✅ SFT v1/v2 / ⏳ DPO、GRPO | `experiments/E11/README.md` |
+| E12 | 注入防护 | ✅ 1.5B/7B/9B 真实 ASR | `experiments/E12/README.md` |
+| E13 | 负载、并发与故障注入 | ✅ 完成（2026-12-19） | `experiments/E13/load.json`、`experiments/E13/RUNCARD.md` |
 
 ## 统计口径
 - 所有比较至少 3 次重复；成功率差异用配对 bootstrap（10000 次）给 95% CI；

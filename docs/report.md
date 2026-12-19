@@ -38,6 +38,27 @@ Helmsman 是一个事件溯源的 Agent 运行时。一次运行的全部状态�
 关键设计：幂等键只依赖 `(run_id, step, call_index, name, 规范化 args)`；`COMPENSABLE` 的在途调用
 恢复时先 `reconcile`；`IRREVERSIBLE` 在途崩溃进入 `uncertain` 而不是重试。
 
+### 2.1 负载、并发与故障注入（E13，2026-12-19）
+
+回应“从设计正确推进到系统负载下有效”：`scripts/run_load_eval.py` 在真实 Postgres（pgserver）上验证
+并发写、幂等竞争、fold 延迟、前缀路由热点与 LLM/DB 故障；结果见 `experiments/E13/load.json`、
+设置见 `experiments/E13/RUNCARD.md`（commit `635a1a6`，seed 0，单次运行约 9.4s）。
+
+| 场景 | 结果 |
+|---|---|
+| 16 个独立 run 并发写（各 20 条事件） | 16/16 成功，seq 全部连续，0.0995s，约 **3,217 events/s** |
+| 同一 run 8 写者抢写 seq=0 | **1 成功 / 7 ConcurrencyError**，落库 1 条 |
+| 同幂等键 8 写者竞争 `tool.completed` | **1 成功 / 7 ConcurrencyError**，幂等行 1 条 |
+| 同一 run 4 写者逐条追加 100 条（冲突重试） | 225 次冲突重试后全部落库，seq 连续，1.01s |
+| fold 延迟（内存，15 次） | 100 条 p50 0.084ms；1000 条 7.43ms；2000 条 11.51ms；**5000 条 26.82ms** |
+| Postgres load 2000 条 | p50 92.6ms，p95 282.7ms |
+| 前缀路由（2000 请求 / 50 会话 / 4 副本 / 20% 热点） | 轮询命中 4.1%、峰值/平均 1.018；纯哈希命中 100%、峰值 1.714；**有界哈希命中 73.9%、峰值 1.053** |
+| LLM 端点故障 | 500×2 后成功（3 次调用，1.69s）；始终 500 / 超时按重试上限失败；400 只调 1 次不重试 |
+| DB 不可用 | `ConnectionRefusedError`，5.7ms 内显式失败；SQLite 关闭后写入抛 `ProgrammingError` |
+
+边界：本机真实进程/HTTP 故障注入，不是多机故障；路由是事件驱动模拟而非真实 GPU 压测；
+SQLite 只适合单进程/单测，跨进程并发必须用 Postgres（见 `docs/deployment.md`）。
+
 ## 3. ShopSim 环境（E3/E12 的地基）
 
 - 180 个任务：100 训练 / 50 验证 / 30 保留；ID 与订单 ID 三段互不重叠；
@@ -206,7 +227,9 @@ multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrele
    9B 与 7B 的 7.3pp 差距落在置信区间内，不能声称显著；
 8. **数据飞轮**：SFT 真实提升 20%→50%，但 12 条与 40 条轨迹都停在 50%（验证集饱和）；
    DPO 只配出 1 对、未训练，GRPO 未做；
-9. **LangGraph 对照未做**：环境未安装 langgraph。
+9. **LangGraph 对照未做**：环境未安装 langgraph；
+10. **负载验证范围**：E13 是单机、约 9.4s 的并发/故障注入（16 写者、8 写者竞争、5000 事件 fold、2000 请求路由模拟），
+    未做多机主从切换、长时间压测与真实 GPU 服务压测；SQLite 仅支持单进程/单测，跨进程并发必须用 Postgres。
 
 ## 11. 下一步（按优先级）
 
@@ -214,4 +237,5 @@ multiple +7.0pp、parallel +6.0pp、parallel_multiple +6.0pp），但在 `irrele
 2. 换更大的任务集或更难的任务类型，检验 SFT 的 50% 是否只是验证集上限；
 3. vLLM 安装成功后补 E5/E6（前缀缓存、量化、投机解码），以及更高并发下的吞吐；
 4. 归因人工标注 100 条，产出混淆矩阵；
-5. 自进化 5 轮 + 保留集一次性评测（当前保留集只做了基线评测）。
+5. 自进化 5 轮 + 保留集一次性评测（当前保留集只做了基线评测）；
+6. 在 E13 基础上补长时间压测、多机/主从切换与真实 GPU 服务的路由压测；评估单 run 万级事件的快照/增量折叠。
