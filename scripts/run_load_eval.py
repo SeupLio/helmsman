@@ -104,9 +104,10 @@ async def pg_concurrency(store: PostgresEventStore) -> dict[str, Any]:
     wall = time.perf_counter() - t0
     ok = sum(1 for r in results if not isinstance(r, Exception))
     errors = [repr(r) for r in results if isinstance(r, Exception)]
-    lengths = [len(await store.load(rid)) for rid in run_ids]
+    loaded_all = [await store.load(rid) for rid in run_ids]
+    lengths = [len(evs) for evs in loaded_all]
     contiguous = all(
-        [e.seq for e in await store.load(rid)] == list(range(per_run)) for rid in run_ids)
+        [e.seq for e in evs] == list(range(per_run)) for evs in loaded_all)
     out["concurrent_distinct_runs"] = {
         "writers": n_runs, "events_per_run": per_run, "total_events": n_runs * per_run,
         "ok_runs": ok, "errors": errors[:3], "all_seq_contiguous": contiguous,
